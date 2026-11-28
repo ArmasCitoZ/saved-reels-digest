@@ -43,6 +43,25 @@ def test_status_counts_each_platform(tmp_path):
     assert ["from", "YouTube", "2"] in lines
 
 
+def test_status_json_has_every_count(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", caption="hi", relevant=True, entry="hooks", transcript="t"),
+            reel("BBBBB2", caption="x", relevant=True), reel("CCCCC3", relevant="maybe"),
+            reel("DDDDD4", relevant=False, meta="unavailable"),
+            reel("tt7400000000000000001", platform="tiktok", transcribe="failed"))
+    out = json.loads(run(tmp_path, "status", "--json"))
+    assert out["total"] == 5 and out["collection"] is None
+    assert out["platforms"] == {"instagram": 4, "tiktok": 1, "youtube": 0}
+    assert out["triage"] == {"pending": 1, "relevant": 2, "maybe": 1, "not_relevant": 1}
+    assert (out["with_caption"], out["unavailable"], out["transcribed"]) == (2, 1, 1)
+    assert (out["transcribe_failed"], out["merged"], out["waiting"]) == (1, 1, 1)
+
+
+def test_status_json_with_a_collection(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", collection="IA"), reel("BBBBB2", collection="Cocina"))
+    out = json.loads(run(tmp_path, "status", "--json", "--collection", "IA"))
+    assert out["collection"] == "IA" and out["total"] == 1
+
+
 def test_status_hides_platforms_with_nothing_saved(tmp_path):
     make_db(tmp_path, reel("AAAAA1"))
     out = run(tmp_path, "status")

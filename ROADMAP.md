@@ -104,7 +104,7 @@ Tick the box when done and link the commit. Ideas welcome via issues.
 - [x] `db.py ideas --json`: la misma lista (con sus filtros y orden) en JSON, con `slug`, `reels`, `last_saved`, `status`, `note` y `new_since_mark` como en `export_digest.py --json`, para que Claude y otros scripts la lean sin depender del formato de las columnas
 - [x] `db.py marks --json`: las ideas marcadas en JSON (`slug`, `status`, `marked`, `note`, `new_since_mark`), con los mismos filtros y orden que la salida de texto
 - [x] Skill, README y CHANGELOG: documentar `ideas --json` y `marks --json`
-- [ ] `db.py status --json`: los mismos contadores (total, por plataforma, triaje, transcritos, en el digest, pendientes de fusionar) en JSON, para que Claude decida el siguiente paso de la skill sin leer columnas alineadas; acepta `--collection`
+- [x] `db.py status --json`: los mismos contadores (total, por plataforma, triaje, transcritos, en el digest, pendientes de fusionar) en JSON, para que Claude decida el siguiente paso de la skill sin leer columnas alineadas; acepta `--collection`
 - [ ] `db.py collections --json`: cada colección o lista con su número de reels y si es una lista de YouTube, para elegir el `--collection` exacto desde un script
 - [ ] `db.py check --json`: `ok`, `ideas`, `problems` y `hints` (las parejas de slugs casi iguales) en JSON; con `--strict` sigue terminando con código 1, así un job de CI puede guardar el informe y fallar a la vez
 - [ ] `db.py recent --json`: los reels relevantes guardados en los últimos `--days` días (código, autor, fecha, idea o `null`), para el resumen semanal sin depender del formato del texto

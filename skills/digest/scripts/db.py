@@ -1,6 +1,7 @@
 """Inspect and update the local reel database (used by Claude during triage and merging).
 
-  db.py status                              counts at every stage, and per platform
+  db.py status [--json]                     counts at every stage, and per platform;
+                                            --json: the same counts as JSON
   db.py collections                         Instagram collections and YouTube playlists, with
                                             how many reels each has
   db.py unavailable                         saved posts that were deleted or are private
@@ -162,6 +163,18 @@ def cmd_status(a):
         c["merged into digest"] += bool(r.get("entry"))
     c["relevant & not yet in digest"] = sum(1 for r in rs if r.get("relevant") is True
                                             and not r.get("entry") and _has_content(r))
+    if a.json:
+        print(json.dumps({
+            "database": str(DB_PATH), "collection": a.collection, "total": c["total"],
+            "platforms": {key: per_platform[key] for key, _ in PLATFORMS},
+            "with_caption": c["with caption"], "meta_failed": c["meta failed"],
+            "unavailable": c["deleted or private"],
+            "triage": {"pending": c["triage: None"], "relevant": c["triage: True"],
+                       "maybe": c["triage: maybe"], "not_relevant": c["triage: False"]},
+            "transcribed": c["transcribed"], "transcribe_failed": c["transcribe failed"],
+            "images_read": c["images read"], "merged": c["merged into digest"],
+            "waiting": c["relevant & not yet in digest"]}, ensure_ascii=False, indent=1))
+        return
     print(f"Database: {DB_PATH}" + (f" (collection {a.collection!r} only)" if a.collection else ""))
     for k in ["total", "with caption", "meta failed", "deleted or private", "triage: None", "triage: True",
               "triage: maybe", "triage: False", "transcribed", "transcribe failed", "images read",
@@ -1043,7 +1056,10 @@ def cmd_show(a):
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("status").set_defaults(fn=cmd_status)
+    p = sub.add_parser("status")
+    p.add_argument("--json", action="store_true",
+                   help="print the counts as JSON (total, platforms, triage, merged, waiting...)")
+    p.set_defaults(fn=cmd_status)
     sub.add_parser("collections").set_defaults(fn=cmd_collections)
     sub.add_parser("unavailable").set_defaults(fn=cmd_unavailable)
     p = sub.add_parser("next"); p.add_argument("--limit", type=int, default=40)
