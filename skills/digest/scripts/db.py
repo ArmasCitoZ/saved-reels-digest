@@ -15,7 +15,8 @@
   db.py similar [--threshold 0.3]           groups of reels that probably say the same thing,
             [--ngram-threshold 0.1]            also across languages (by similar spellings);
             [--engine auto|python|rust]        uses the Rust reels-similar if installed (faster)
-  db.py recent [--days 7]                   relevant reels saved lately and their digest entry
+  db.py recent [--days 7] [--json]          relevant reels saved lately and their digest entry;
+                                            --json: the same list as JSON
   db.py mark tried|discarded|todo SLUG ... [--note TEXT]
                                             remember what the user did with a digest idea
   db.py marks [--status tried|discarded]    every idea marked tried or discarded (or only one kind),
@@ -518,10 +519,16 @@ def cmd_recent(a):
     rs = [r for r in load_db()["reels"].values()
           if r.get("relevant") is True and (saved_ts(r) or 0) >= since
           and in_collection(r, a.collection) and _has_content(r)]
+    rs.sort(key=lambda r: saved_ts(r) or 0, reverse=True)
+    if a.json:
+        print(json.dumps({"days": a.days, "total": len(rs), "reels": [
+            {"code": r["shortcode"], "author": r.get("author"), "url": r.get("url"),
+             "saved": _day(saved_ts(r)), "entry": r.get("entry") or None} for r in rs]},
+            ensure_ascii=False, indent=1))
+        return
     if not rs:
         print(f"No relevant reels saved in the last {a.days} days.")
         return
-    rs.sort(key=lambda r: saved_ts(r) or 0, reverse=True)
     entries = Counter(r.get("entry") for r in rs if r.get("entry"))
     print(f"{len(rs)} relevant reels saved in the last {a.days} days"
           f" ({len(entries)} digest entries):")
@@ -1098,6 +1105,8 @@ def main() -> None:
                    help="auto uses the faster Rust reels-similar when it is installed")
     p.set_defaults(fn=cmd_similar)
     p = sub.add_parser("recent"); p.add_argument("--days", type=int, default=7)
+    p.add_argument("--json", action="store_true",
+                   help="print the reels as JSON (code, author, url, saved, entry)")
     p.add_argument("--now", type=float, help=argparse.SUPPRESS)  # fixed clock for tests
     p.set_defaults(fn=cmd_recent)
     p = sub.add_parser("mark"); p.add_argument("status", choices=MARKS)

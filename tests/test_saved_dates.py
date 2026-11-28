@@ -1,4 +1,5 @@
 """Save dates in `dump` and the `recent` command behind the "Saved this week" section."""
+import json
 import sys
 from pathlib import Path
 
@@ -38,6 +39,26 @@ def test_recent_lists_only_relevant_reels_inside_the_window(tmp_path):
 def test_recent_when_nothing_new(tmp_path):
     make_db(tmp_path, reel("OLD001", relevant=True, saved_at=NOW - 30 * DAY))
     assert "No relevant reels saved in the last 7 days" in run(tmp_path, "recent", "--now", str(NOW))
+
+
+def test_recent_json_has_the_same_reels_newest_first(tmp_path):
+    make_db(tmp_path,
+            reel("NEW002", relevant=True, saved_at=NOW - 2 * DAY),
+            reel("NEW001", relevant=True, saved_at=NOW - 1 * DAY, entry="subagents", author="ana"),
+            reel("OLD001", relevant=True, saved_at=NOW - 30 * DAY, entry="old-idea"))
+    out = json.loads(run(tmp_path, "recent", "--json", "--now", str(NOW)))
+    assert out["days"] == 7 and out["total"] == 2
+    assert out["reels"][0] == {"code": "NEW001", "author": "ana",
+                               "url": "https://www.instagram.com/reel/NEW001/",
+                               "saved": "2025-11-05", "entry": "subagents"}
+    assert out["reels"][1]["code"] == "NEW002" and out["reels"][1]["entry"] is None
+    assert out["reels"][1]["author"] is None
+
+
+def test_recent_json_when_nothing_new_is_still_json(tmp_path):
+    make_db(tmp_path, reel("OLD001", relevant=True, saved_at=NOW - 30 * DAY))
+    out = json.loads(run(tmp_path, "recent", "--json", "--days", "3", "--now", str(NOW)))
+    assert out == {"days": 3, "total": 0, "reels": []}
 
 
 def test_obsidian_export_ignores_saved_this_week_section():
