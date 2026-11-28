@@ -2,8 +2,8 @@
 
   db.py status [--json]                     counts at every stage, and per platform;
                                             --json: the same counts as JSON
-  db.py collections                         Instagram collections and YouTube playlists, with
-                                            how many reels each has
+  db.py collections [--json]                Instagram collections and YouTube playlists, with
+                                            how many reels each has; --json: the same as JSON
   db.py unavailable                         saved posts that were deleted or are private
   db.py next [--limit 40] [--chars 220]     posts still waiting for triage, compact
             [--maybe]                          (caption cut to --chars); --maybe also lists the
@@ -189,15 +189,21 @@ def cmd_status(a):
                     print(f"    {'from ' + name:30} {per_platform[key]}")
 
 
-def cmd_collections(_):
+def cmd_collections(a):
     rs = list(load_db()["reels"].values())
     c = Counter(r.get("collection") or "" for r in rs)
+    youtube_only = {name for name in c
+                    if name and all(platform(r) == "youtube" for r in rs if r.get("collection") == name)}
+    if a.json:
+        print(json.dumps({
+            "collections": [{"name": name, "reels": n, "youtube_playlist": name in youtube_only}
+                            for name, n in sorted(c.items(), key=lambda kv: (-kv[1], kv[0])) if name],
+            "without_collection": c[""]}, ensure_ascii=False, indent=1))
+        return
     if not any(c):
         print("No collections recorded. They come from saved_collections.json in Instagram's official "
               "export, and from YouTube playlists (collect.py youtube).")
         return
-    youtube_only = {name for name in c
-                    if name and all(platform(r) == "youtube" for r in rs if r.get("collection") == name)}
     for name, n in sorted(c.items(), key=lambda kv: (-kv[1], kv[0])):
         shown = f"{name} (YouTube playlist)" if name in youtube_only else name or "(no collection)"
         print(f"  {shown:32} {n}")
@@ -1060,7 +1066,10 @@ def main() -> None:
     p.add_argument("--json", action="store_true",
                    help="print the counts as JSON (total, platforms, triage, merged, waiting...)")
     p.set_defaults(fn=cmd_status)
-    sub.add_parser("collections").set_defaults(fn=cmd_collections)
+    p = sub.add_parser("collections")
+    p.add_argument("--json", action="store_true",
+                   help="print them as JSON (each name, reels and youtube_playlist)")
+    p.set_defaults(fn=cmd_collections)
     sub.add_parser("unavailable").set_defaults(fn=cmd_unavailable)
     p = sub.add_parser("next"); p.add_argument("--limit", type=int, default=40)
     p.add_argument("--chars", type=int, default=220)

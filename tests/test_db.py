@@ -222,6 +222,21 @@ def test_collections_marks_youtube_playlists(tmp_path):
     assert "IA (YouTube" not in out
 
 
+def test_collections_json_lists_names_counts_and_playlists(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", collection="IA"), reel("BBBBB2", collection="IA"),
+            reel("ytdQw4w9WgXcQ", platform="youtube", collection="Watch later"), reel("CCCCC3"))
+    out = json.loads(run(tmp_path, "collections", "--json"))
+    assert out == {"collections": [{"name": "IA", "reels": 2, "youtube_playlist": False},
+                                   {"name": "Watch later", "reels": 1, "youtube_playlist": True}],
+                   "without_collection": 1}
+
+
+def test_collections_json_when_there_are_none(tmp_path):
+    make_db(tmp_path, reel("AAAAA1"))
+    assert json.loads(run(tmp_path, "collections", "--json")) == {"collections": [],
+                                                                  "without_collection": 1}
+
+
 def test_collections_empty_mentions_every_source(tmp_path):
     make_db(tmp_path, reel("AAAAA1"))
     out = run(tmp_path, "collections")
