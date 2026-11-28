@@ -106,7 +106,7 @@ Tick the box when done and link the commit. Ideas welcome via issues.
 - [x] Skill, README y CHANGELOG: documentar `ideas --json` y `marks --json`
 - [x] `db.py status --json`: los mismos contadores (total, por plataforma, triaje, transcritos, en el digest, pendientes de fusionar) en JSON, para que Claude decida el siguiente paso de la skill sin leer columnas alineadas; acepta `--collection`
 - [x] `db.py collections --json`: cada colección o lista con su número de reels y si es una lista de YouTube, para elegir el `--collection` exacto desde un script
-- [ ] `db.py check --json`: `ok`, `ideas`, `problems` y `hints` (las parejas de slugs casi iguales) en JSON; con `--strict` sigue terminando con código 1, así un job de CI puede guardar el informe y fallar a la vez
+- [x] `db.py check --json`: `ok`, `ideas`, `problems` y `hints` (las parejas de slugs casi iguales) en JSON; con `--strict` sigue terminando con código 1, así un job de CI puede guardar el informe y fallar a la vez
 - [ ] `db.py recent --json`: los reels relevantes guardados en los últimos `--days` días (código, autor, fecha, idea o `null`), para el resumen semanal sin depender del formato del texto
 - [ ] `db.py similar --json`: los grupos de posibles duplicados y las parejas entre idiomas como listas de códigos, igual con el motor de Python que con el de Rust
 - [ ] Skill, README y CHANGELOG: documentar `status`, `collections`, `check`, `recent` y `similar` con `--json`

@@ -56,7 +56,9 @@
                                             an idea that are no longer relevant; --strict
                                             exits with status 1 when something needs fixing;
                                             --fix runs the db.py rename it is sure about;
-                                            also hints at ideas with nearly the same slug
+            [--json]                           also hints at ideas with nearly the same slug;
+                                            --json: the report as JSON (ok, ideas, problems,
+                                            hints, fixed)
 
 status, unavailable, next, dump, similar, recent, marks and ideas accept --collection NAME to work
 only on one Instagram collection or YouTube playlist (as db.py collections names it,
@@ -1020,13 +1022,15 @@ def cmd_check(a):
     text = path.read_text("utf-8")
     db = load_db()
     ideas = len({i["slug"] for i in parse_digest(text)["ideas"]})
+    fixed = None
     if a.fix:
         pair = sure_rename(db, text)
         if pair:
-            print(f"Fixed: {rename_in_db(db, *pair)}")
+            fixed = rename_in_db(db, *pair)
             save_db(db)
-        else:
-            print("Nothing to fix automatically: --fix only renames when one slug lost its idea "
+        if not a.json:
+            print(f"Fixed: {fixed}" if fixed else
+                  "Nothing to fix automatically: --fix only renames when one slug lost its idea "
                   "and one idea has no reels.")
     problems = check_digest(db, text)
     waiting = sum(1 for r in db["reels"].values()
@@ -1034,13 +1038,17 @@ def cmd_check(a):
     if waiting:
         problems.append(f"{waiting} relevant reels are not in any idea yet: db.py dump --undigested")
     near = near_duplicate_slugs(db, text)
-    if not problems:
+    if a.json:
+        print(json.dumps({"digest": str(path), "ideas": ideas, "ok": not problems,
+                          "problems": problems, "hints": near, "fixed": fixed},
+                         ensure_ascii=False, indent=1))
+    elif not problems:
         print(f"digest.md and the database agree ({ideas} ideas).")
     else:
         print(f"{len(problems)} things to fix in {path.name} ({ideas} ideas):")
         for p in problems:
             print(f"- {p}")
-    if near:
+    if near and not a.json:
         print("Maybe the same idea (only a hint, --strict ignores it):")
         for h in near:
             print(f"- {h}")
@@ -1143,6 +1151,8 @@ def main() -> None:
                    help="exit with status 1 when there is something to fix (for scripts and CI)")
     p.add_argument("--fix", action="store_true",
                    help="apply the one fix that needs no judgement: the rename check is sure of")
+    p.add_argument("--json", action="store_true",
+                   help="print the report as JSON (ok, ideas, problems, hints, fixed)")
     p.set_defaults(fn=cmd_check)
     p = sub.add_parser("show"); p.add_argument("codes", nargs="+"); p.set_defaults(fn=cmd_show)
     for name in ("status", "unavailable", "next", "dump", "similar", "recent", "marks", "ideas"):

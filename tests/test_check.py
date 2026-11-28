@@ -232,3 +232,46 @@ def test_reels_in_an_idea_that_are_no_longer_relevant(tmp_path):
     run(tmp_path, "set", "relevant", "true", "BBBBB2")
     run(tmp_path, "set", "entry", "none", "CCCCC3")
     assert "agree (2 ideas)" in run(tmp_path, "check")
+
+
+# ----------------------------------------------------------------- --json
+def test_json_report_when_they_agree(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", relevant=True, entry="subagents"),
+            reel("BBBBB2", relevant=True, entry="mcp-servers"))
+    write(tmp_path)
+    out = json.loads(run(tmp_path, "check", "--json"))
+    assert out["ok"] is True and out["ideas"] == 2
+    assert out["problems"] == [] and out["hints"] == [] and out["fixed"] is None
+    assert out["digest"].endswith("digest.md")
+
+
+def test_json_report_lists_problems_and_strict_still_fails(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", relevant=True, entry="subagents"),
+            reel("BBBBB2", relevant=True, entry="mcp-servers"))
+    write(tmp_path, DIGEST.replace("{#mcp-servers}", "{#mcp}"))
+    r = _check(tmp_path, "--json", "--strict")
+    assert r.returncode == 1
+    out = json.loads(r.stdout)  # nothing but the JSON on stdout
+    assert out["ok"] is False
+    assert any("db.py rename mcp-servers mcp" in p for p in out["problems"])
+
+
+def test_json_report_has_the_near_slug_hints(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", relevant=True, entry="subagents"),
+            reel("AAAAA2", relevant=True, entry="subagents"),
+            reel("BBBBB2", relevant=True, entry="mcp-servers"),
+            reel("CCCCC3", relevant=True, entry="subagent"),
+            reel("DDDDD4", relevant=True, entry="step-1"), reel("EEEEE5", relevant=True, entry="step-2"))
+    write(tmp_path, NEAR)
+    out = json.loads(run(tmp_path, "check", "--json", "--strict"))
+    assert out["ok"] is True and len(out["hints"]) == 1
+    assert "db.py rename subagent subagents --digest" in out["hints"][0]
+
+
+def test_json_report_says_what_fix_did(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", relevant=True, entry="subagents"),
+            reel("BBBBB2", relevant=True, entry="mcp"))
+    write(tmp_path)
+    out = json.loads(run(tmp_path, "check", "--fix", "--json"))
+    assert out["fixed"] == "Moved 1 reels from 'mcp' to 'mcp-servers'."
+    assert out["ok"] is True
