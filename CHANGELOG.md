@@ -6,6 +6,11 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `db.py status --json` prints the counts as JSON: `total`, `platforms` (every platform, `0` included), `triage` (`pending`, `relevant`, `maybe`, `not_relevant`), `transcribed`, `merged`, `waiting` (relevant reels not merged yet) and the rest of the text columns, with `--collection` too. The skill mentions it for picking up where a run stopped.
+- `db.py collections --json` lists every Instagram collection and YouTube playlist with `name`, `reels` and `youtube_playlist`, most reels first, plus how many reels have no collection.
+- `db.py check --json` prints the report as JSON: `ok`, `ideas`, `problems`, `hints` (the nearly-equal slugs, which never make `ok` false) and `fixed` (what `--fix` renamed, or `null`). Only the JSON goes to stdout, and `--strict` still exits with status 1, so a CI job can keep the report and fail on it.
+- `db.py recent --json` lists the relevant reels saved in the last `--days` days, newest first, with `code`, `author`, `url`, `saved` and `entry` (`null` when not merged yet); an empty window is still valid JSON.
+- `db.py similar --json` prints the candidate groups and the cross-language pairs as lists of codes, with the `engine` that found them; the Python and Rust engines give the same JSON, and a test compares them when `reels-similar` is built.
 - `db.py ideas --json` prints the list of ideas as JSON: `total` (how many match, before `--limit`) and `ideas`, each with `slug`, `reels`, `last_saved`, `status`, `note` and `new_since_mark` (named as in `export_digest.py --json`: a count for marked ideas, `null` for the rest). Every filter, `--sort` and `--limit` work as in the text list, and an empty result is still valid JSON. The skill mentions it for digests with hundreds of ideas.
 - `db.py marks --json` prints the marked ideas as JSON: `total` and `marks`, each with `slug`, `status`, `marked` (the date of the mark, or `null`), `note` and `new_since_mark`, with the same filters and order as the text list.
 - `db.py marks --limit N` shows only the first N marked ideas after filtering and sorting and says how many were left out, like `ideas --limit`; the hints at the end only name the ideas shown. The skill's weekly review runs `marks --new --sort new --limit 5`.

@@ -31,6 +31,7 @@ words and stop until it is solved. Then run `python3 SCRIPTS/setup_env.py`: it c
 venv and prints `PY`. If doctor.py warned that yt-dlp is old, or downloads fail later with
 yt-dlp errors (`transcribe.py` and `fetch_meta.py` say so when they stop), run
 `python3 SCRIPTS/setup_env.py --upgrade` (it needs internet) and retry. If `WORK/reels.json` already exists, run `PY SCRIPTS/db.py status`
+(`--json` gives the same counts as JSON: `triage.pending`, `waiting` for merging...)
 and continue from the first unfinished step instead of starting over.
 
 Topic: use what the user asked for. If they gave none, use **tech: Claude and other AI
@@ -222,7 +223,9 @@ _Updated YYYY-MM-DD · N saved · N on topic · N unique ideas after merging_
    says they agree; otherwise the next run merges new reels into the wrong ideas. Under
    "Maybe the same idea" it also lists entries with nearly the same slug (`subagent` and
    `subagents`): read both, and only if they really are one idea run the rename it suggests
-   and join their text.
+   and join their text. `db.py check --json` prints the same report as JSON (`ok`, `ideas`,
+   `problems`, `hints`, `fixed`) and still exits with status 1 under `--strict`, for scripts and
+   CI; `status`, `collections`, `recent` and `similar` take `--json` too.
 
 When the user says they tried an idea or it is not for them ("ya probé lo de los
 subagentes", "eso no me sirve"), record it right away:
