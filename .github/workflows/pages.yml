@@ -2,10 +2,15 @@ name: Pages
 
 # Publishes the viewer with the invented sample from examples/ (viewer/dist/demo.html) as
 # https://armascitoz.github.io/saved-reels-digest/. Needs Settings → Pages → Source set to
-# "GitHub Actions" once; after that it runs with every release, or by hand from the Actions tab.
+# "GitHub Actions" once; after that it runs whenever the viewer or the sample changes on main, or by
+# hand from the Actions tab. It deploys from main only: the github-pages environment refuses tags.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths:
+      - "viewer/**"
+      - "examples/**"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:

@@ -19,12 +19,15 @@ fn run(db: &Value, args: &[&str]) -> Output {
         .stderr(Stdio::piped())
         .spawn()
         .unwrap();
-    child
+    // the binary may exit before reading stdin (e.g. on a bad option): a broken pipe is fine then
+    if let Err(e) = child
         .stdin
         .take()
         .unwrap()
         .write_all(db.to_string().as_bytes())
-        .unwrap();
+    {
+        assert_eq!(e.kind(), std::io::ErrorKind::BrokenPipe, "{e}");
+    }
     child.wait_with_output().unwrap()
 }
 
