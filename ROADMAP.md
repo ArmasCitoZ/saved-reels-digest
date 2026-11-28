@@ -108,7 +108,7 @@ Tick the box when done and link the commit. Ideas welcome via issues.
 - [x] `db.py collections --json`: cada colección o lista con su número de reels y si es una lista de YouTube, para elegir el `--collection` exacto desde un script
 - [x] `db.py check --json`: `ok`, `ideas`, `problems` y `hints` (las parejas de slugs casi iguales) en JSON; con `--strict` sigue terminando con código 1, así un job de CI puede guardar el informe y fallar a la vez
 - [x] `db.py recent --json`: los reels relevantes guardados en los últimos `--days` días (código, autor, fecha, idea o `null`), para el resumen semanal sin depender del formato del texto
-- [ ] `db.py similar --json`: los grupos de posibles duplicados y las parejas entre idiomas como listas de códigos, igual con el motor de Python que con el de Rust
+- [x] `db.py similar --json`: los grupos de posibles duplicados y las parejas entre idiomas como listas de códigos, igual con el motor de Python que con el de Rust
 - [ ] Skill, README y CHANGELOG: documentar `status`, `collections`, `check`, `recent` y `similar` con `--json`
 
 ## Robustez

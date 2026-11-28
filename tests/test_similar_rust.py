@@ -118,3 +118,26 @@ def test_broken_binary_falls_back_to_python(tmp_path):
     out = run(tmp_path, corpus(30), binary=str(broken))
     assert out.returncode == 0
     assert "using the Python version" in out.stderr and "candidate groups" in out.stdout
+
+
+def test_json_lists_codes_and_names_the_engine(tmp_path):
+    out = run(tmp_path, corpus(), "--json", binary=str(tmp_path / "missing" / EXE))
+    assert out.returncode == 0, out.stderr
+    data = json.loads(out.stdout)
+    assert data["engine"] == "python" and data["reels"] > 0
+    assert data["groups"] and all(len(g) >= 2 for g in data["groups"])
+    assert all(len(pair) == 2 for pair in data["cross_language"])
+    assert all(code.startswith("C") for g in data["groups"] + data["cross_language"] for code in g)
+    # the same groups as the text output, in the same order
+    text = run(tmp_path, corpus(), binary=str(tmp_path / "missing" / EXE)).stdout
+    assert f"{len(data['groups'])} candidate groups" in text
+
+
+@needs_rust
+@pytest.mark.parametrize("args", [(), ("--threshold", "0.15"), ("--collection", "ia")])
+def test_json_is_the_same_with_rust_and_python(tmp_path, args):
+    data = corpus()
+    py = json.loads(run(tmp_path, data, "--json", "--engine", "python", *args).stdout)
+    rs = json.loads(run(tmp_path, data, "--json", "--engine", "rust", *args, binary=BINARY).stdout)
+    assert (py.pop("engine"), rs.pop("engine")) == ("python", "rust")
+    assert py == rs

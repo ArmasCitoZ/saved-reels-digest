@@ -14,7 +14,8 @@
             [--chars 600]                      --chars cuts each caption (transcripts get 3x)
   db.py similar [--threshold 0.3]           groups of reels that probably say the same thing,
             [--ngram-threshold 0.1]            also across languages (by similar spellings);
-            [--engine auto|python|rust]        uses the Rust reels-similar if installed (faster)
+            [--engine auto|python|rust]        uses the Rust reels-similar if installed (faster);
+            [--json]                           --json: groups and cross-language pairs as codes
   db.py recent [--days 7] [--json]          relevant reels saved lately and their digest entry;
                                             --json: the same list as JSON
   db.py mark tried|discarded|todo SLUG ... [--note TEXT]
@@ -487,7 +488,7 @@ def cmd_similar(a):
     if a.engine == "rust" and not binary:
         sys.exit(f"reels-similar not found: build it in rust/ (cargo build --release) and put it on "
                  f"PATH, or set {RUST_ENV} to its path.")
-    groups = None
+    groups, engine = None, "rust"
     if binary:
         try:
             groups, cross = _similar_rust(binary, rs, a)
@@ -497,6 +498,13 @@ def cmd_similar(a):
             print(f"reels-similar failed ({e}); using the Python version.", file=sys.stderr)
     if groups is None:
         groups, cross = _similar_python(rs, a)
+        engine = "python"
+    if a.json:
+        def codes(ids):
+            return [rs[i]["shortcode"] for i in ids]
+        print(json.dumps({"engine": engine, "reels": len(rs), "groups": [codes(g) for g in groups],
+                          "cross_language": [codes(pair) for pair in cross]}, indent=1))
+        return
 
     def label(i):
         return f"{rs[i]['shortcode']} @{rs[i].get('author') or '?'}: {_short(_full_text(rs[i]), 60)}"
@@ -1103,6 +1111,8 @@ def main() -> None:
                    help="for reels in different languages (0 = skip that pass)")
     p.add_argument("--engine", choices=("auto", "python", "rust"), default="auto",
                    help="auto uses the faster Rust reels-similar when it is installed")
+    p.add_argument("--json", action="store_true",
+                   help="print the groups and cross-language pairs as JSON lists of codes")
     p.set_defaults(fn=cmd_similar)
     p = sub.add_parser("recent"); p.add_argument("--days", type=int, default=7)
     p.add_argument("--json", action="store_true",

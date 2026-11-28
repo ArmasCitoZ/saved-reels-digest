@@ -189,6 +189,14 @@ def test_similar_without_duplicates(tmp_path):
     assert "No obvious duplicates" in run(tmp_path, "similar")
 
 
+def test_similar_json_without_duplicates(tmp_path):
+    make_db(tmp_path,
+            reel("AAAAA1", relevant=True, caption="claude code subagents parallel refactor"),
+            reel("CCCCC3", relevant=True, caption="pasta carbonara recipe guanciale pecorino"))
+    out = json.loads(run(tmp_path, "similar", "--json", "--engine", "python"))
+    assert out == {"engine": "python", "reels": 2, "groups": [], "cross_language": []}
+
+
 # ------------------------------------------------------------------- show
 def test_show_prints_record_and_flags_unknown(tmp_path):
     make_db(tmp_path, reel("AAAAA1", caption="café ñandú"))
