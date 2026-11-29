@@ -80,6 +80,24 @@ def test_status_and_unavailable_by_collection(tmp_path):
     assert "No deleted" in run(tmp_path, "unavailable", "--collection", "Tech")
 
 
+def test_unavailable_json_lists_the_deleted_posts(tmp_path):
+    make_db(tmp_path, reel("AAAAA1"),
+            reel("BBBBB2", collection="IA", meta="unavailable", author="gone"),
+            reel("ytdQw4w9WgXcQ", platform="youtube", meta="unavailable",
+                 url="https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+    out = json.loads(run(tmp_path, "unavailable", "--json"))
+    assert out["total"] == 2
+    assert out["reels"][0] == {"code": "BBBBB2", "url": "https://www.instagram.com/reel/BBBBB2/",
+                               "author": "gone", "collection": "IA", "platform": "instagram"}
+    assert out["reels"][1]["platform"] == "youtube" and out["reels"][1]["author"] is None
+    assert json.loads(run(tmp_path, "unavailable", "--json", "--collection", "ia"))["total"] == 1
+
+
+def test_unavailable_json_when_there_are_none(tmp_path):
+    make_db(tmp_path, reel("AAAAA1"))
+    assert json.loads(run(tmp_path, "unavailable", "--json")) == {"total": 0, "reels": []}
+
+
 def test_unknown_collection_is_an_error(tmp_path):
     make_db(tmp_path, reel("AAAAA1", collection="IA"))
     env = {**os.environ, "SRD_HOME": str(tmp_path), "PYTHONIOENCODING": "utf-8"}

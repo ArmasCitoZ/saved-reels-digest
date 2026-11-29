@@ -4,7 +4,8 @@
                                             --json: the same counts as JSON
   db.py collections [--json]                Instagram collections and YouTube playlists, with
                                             how many reels each has; --json: the same as JSON
-  db.py unavailable                         saved posts that were deleted or are private
+  db.py unavailable [--json]                saved posts that were deleted or are private;
+                                            --json: the same list as JSON
   db.py next [--limit 40] [--chars 220]     posts still waiting for triage, compact
             [--maybe] [--json]                 (caption cut to --chars); --maybe also lists the
                                             'maybe' reels, with their transcript and images text;
@@ -218,6 +219,12 @@ def cmd_collections(a):
 def cmd_unavailable(a):
     reels = [r for r in load_db()["reels"].values() if in_collection(r, a.collection)]
     rs = [r for r in reels if r.get("meta") == "unavailable"]
+    if a.json:
+        print(json.dumps({"total": len(rs), "reels": [
+            {"code": r["shortcode"], "url": r.get("url"), "author": r.get("author"),
+             "collection": r.get("collection"), "platform": platform(r)} for r in rs]},
+            ensure_ascii=False, indent=1))
+        return
     if not rs:
         print("No deleted or private posts found (so far).")
         return
@@ -1107,7 +1114,11 @@ def main() -> None:
     p.add_argument("--json", action="store_true",
                    help="print them as JSON (each name, reels and youtube_playlist)")
     p.set_defaults(fn=cmd_collections)
-    sub.add_parser("unavailable").set_defaults(fn=cmd_unavailable)
+    p = sub.add_parser("unavailable")
+    p.add_argument("--json", action="store_true",
+                   help="print them as JSON (total, then each post's code, url, author,"
+                        " collection and platform)")
+    p.set_defaults(fn=cmd_unavailable)
     p = sub.add_parser("next"); p.add_argument("--limit", type=int, default=40)
     p.add_argument("--chars", type=int, default=220)
     p.add_argument("--maybe", action="store_true", help="also list 'maybe' reels with their transcript")
