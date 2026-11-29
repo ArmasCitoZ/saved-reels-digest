@@ -6,8 +6,10 @@
                                             how many reels each has; --json: the same as JSON
   db.py unavailable                         saved posts that were deleted or are private
   db.py next [--limit 40] [--chars 220]     posts still waiting for triage, compact
-            [--maybe]                          (caption cut to --chars); --maybe also lists the
-                                            'maybe' reels, with their transcript and images text
+            [--maybe] [--json]                 (caption cut to --chars); --maybe also lists the
+                                            'maybe' reels, with their transcript and images text;
+                                            --json: the same as JSON (total, reels: code, author,
+                                            collection, platform, triage, caption...)
   db.py set FIELD VALUE CODE [CODE ...]     e.g. set relevant true C1 C2 / set topic "Claude Code" C3
   db.py dump [--undigested] [--all]         relevant reels with caption + transcript, for merging
             [--max-total 60000] [--offset N]   output is capped; continue with --offset;
@@ -228,6 +230,18 @@ def cmd_next(a):
     rs = [r for r in load_db()["reels"].values()
           if (r.get("relevant") is None or (a.maybe and r.get("relevant") == "maybe"))
           and r.get("meta") != "unavailable" and in_collection(r, a.collection)]
+    if a.json:
+        out = []
+        for r in rs[: a.limit]:
+            item = {"code": r["shortcode"], "author": r.get("author"), "collection": r.get("collection"),
+                    "platform": platform(r), "triage": "maybe" if r.get("relevant") == "maybe" else None,
+                    "caption": _short(r.get("caption"), a.chars) or None}
+            if a.maybe:
+                item["transcript"] = _short(r.get("transcript"), a.chars * 3) or None
+                item["images"] = _short(r.get("slides_text"), a.chars * 3) or None
+            out.append(item)
+        print(json.dumps({"total": len(rs), "reels": out}, ensure_ascii=False, indent=1))
+        return
     if not rs:
         print("Nothing left to triage" + (f" in collection {a.collection!r}." if a.collection else "."))
         return
@@ -1097,6 +1111,9 @@ def main() -> None:
     p = sub.add_parser("next"); p.add_argument("--limit", type=int, default=40)
     p.add_argument("--chars", type=int, default=220)
     p.add_argument("--maybe", action="store_true", help="also list 'maybe' reels with their transcript")
+    p.add_argument("--json", action="store_true",
+                   help="print them as JSON (total, then each reel's code, author, collection,"
+                        " platform, triage, caption; with --maybe also transcript and images)")
     p.set_defaults(fn=cmd_next)
     p = sub.add_parser("set"); p.add_argument("field"); p.add_argument("value")
     p.add_argument("codes", nargs="+"); p.set_defaults(fn=cmd_set)

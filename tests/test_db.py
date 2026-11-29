@@ -122,6 +122,35 @@ def test_next_when_nothing_left(tmp_path):
     assert "Nothing left to triage." in run(tmp_path, "next")
 
 
+def test_next_json_lists_the_waiting_reels(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", caption="a | b | c", author="ana", collection="IA"),
+            reel("tt7400000000000000001", platform="tiktok", caption="x" * 50),
+            reel("BBBBB2", relevant=True, caption="done"),
+            reel("CCCCC3", relevant="maybe", transcript="spoken words"))
+    out = json.loads(run(tmp_path, "next", "--json", "--chars", "20"))
+    assert out["total"] == 2
+    first, second = out["reels"]
+    assert first == {"code": "AAAAA1", "author": "ana", "collection": "IA", "platform": "instagram",
+                     "triage": None, "caption": "a | b | c"}  # a '|' no longer splits anything
+    assert second["platform"] == "tiktok" and len(second["caption"]) == 20
+    assert "transcript" not in first
+
+
+def test_next_json_with_maybe_and_limit(tmp_path):
+    make_db(tmp_path, reel("AAAAA1"), reel("CCCCC3", relevant="maybe", transcript="spoken words",
+                                           slides_text="slide text"))
+    out = json.loads(run(tmp_path, "next", "--json", "--maybe", "--limit", "1"))
+    assert out["total"] == 2 and len(out["reels"]) == 1
+    assert out["reels"][0]["caption"] is None and out["reels"][0]["transcript"] is None
+    maybe = json.loads(run(tmp_path, "next", "--json", "--maybe"))["reels"][1]
+    assert (maybe["triage"], maybe["transcript"], maybe["images"]) == ("maybe", "spoken words", "slide text")
+
+
+def test_next_json_when_nothing_left(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", relevant=False))
+    assert json.loads(run(tmp_path, "next", "--json")) == {"total": 0, "reels": []}
+
+
 # -------------------------------------------------------------------- set
 def test_set_parses_values_and_accepts_comma_lists(tmp_path):
     make_db(tmp_path, reel("AAAAA1"), reel("BBBBB2"), reel("CCCCC3"))
