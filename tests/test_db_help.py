@@ -3,8 +3,8 @@ import re
 
 from test_db import run
 
-# --collection is described once, for every command that takes it, below the list
-SHARED = {"--help", "--collection"}
+# --collection and --platform are described once, for every command that takes them, below the list
+SHARED = {"--help", "--collection", "--platform"}
 
 
 def overview_blocks(text):
@@ -45,3 +45,12 @@ def test_overview_names_every_command_that_takes_collection(tmp_path):
     sentence = top.split("accept --collection", 1)[0].rsplit("\n\n", 1)[1]
     for cmd in takes:
         assert re.search(rf"\b{cmd}\b", sentence), f"db.py -h does not say {cmd} takes --collection"
+
+
+def test_overview_names_every_command_that_takes_platform(tmp_path):
+    top = run(tmp_path, "-h")
+    takes = [c for c in commands(top) if "--platform" in run(tmp_path, c, "-h")]
+    assert takes
+    sentence = top.split("accept --platform", 1)[0].rsplit("\n\n", 1)[1].rsplit(".\n", 1)[-1]
+    for cmd in takes:
+        assert re.search(rf"\b{cmd}\b", sentence), f"db.py -h does not say {cmd} takes --platform"

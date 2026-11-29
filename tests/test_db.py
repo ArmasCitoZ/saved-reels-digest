@@ -306,6 +306,59 @@ def test_next_and_dump_filter_by_collection_case_insensitive(tmp_path):
     assert "DDDDD4" in dump and "EEEEE5" not in dump
 
 
+def mixed_platforms(home):
+    make_db(home, reel("AAAAA1", caption="instagram idea", collection="IA", relevant=True),
+            reel("tt7400000000000000001", platform="tiktok", caption="tiktok idea", collection="IA",
+                 relevant=True),
+            reel("tt7400000000000000002", platform="tiktok", caption="other"),
+            reel("tt7400000000000000003", platform="tiktok", meta="unavailable"),
+            reel("ytdQw4w9WgXcQ", platform="youtube", caption="youtube video"))
+
+
+def test_platform_filters_the_reel_commands(tmp_path):
+    mixed_platforms(tmp_path)
+    status = json.loads(run(tmp_path, "status", "--json", "--platform", "tiktok"))
+    assert status["total"] == 3 and status["platform"] == "tiktok"
+    assert status["platforms"] == {"instagram": 0, "tiktok": 3, "youtube": 0}
+    assert "(TikTok only)" in run(tmp_path, "status", "--platform", "tiktok")
+    assert "(collection 'IA', TikTok only)" in run(tmp_path, "status", "--platform", "tiktok",
+                                                   "--collection", "IA")
+    nxt = json.loads(run(tmp_path, "next", "--json", "--platform", "youtube"))
+    assert [r["code"] for r in nxt["reels"]] == ["ytdQw4w9WgXcQ"]
+    gone = json.loads(run(tmp_path, "unavailable", "--json", "--platform", "tiktok"))
+    assert [r["code"] for r in gone["reels"]] == ["tt7400000000000000003"]
+    assert json.loads(run(tmp_path, "unavailable", "--json", "--platform", "instagram"))["total"] == 0
+    dump = run(tmp_path, "dump", "--platform", "instagram")
+    assert "AAAAA1" in dump and "tt7400000000000000001" not in dump
+    recent = json.loads(run(tmp_path, "recent", "--json", "--days", "36500", "--platform", "tiktok"))
+    assert [r["code"] for r in recent["reels"]] == ["tt7400000000000000001"]
+    assert json.loads(run(tmp_path, "similar", "--json", "--engine", "python",
+                          "--platform", "tiktok"))["reels"] == 1
+
+
+def test_platform_combines_with_collection(tmp_path):
+    mixed_platforms(tmp_path)
+    out = json.loads(run(tmp_path, "status", "--json", "--platform", "tiktok", "--collection", "IA"))
+    assert out["total"] == 1
+    assert "Nothing left to triage in collection 'IA' (YouTube only)." in run(
+        tmp_path, "next", "--platform", "youtube", "--collection", "IA")
+
+
+def test_dump_continue_line_keeps_the_platform(tmp_path):
+    make_db(tmp_path, *[reel(f"tt74000000000000000{i:02}", platform="tiktok", relevant=True,
+                             caption="word " * 100) for i in range(5)])
+    out = run(tmp_path, "dump", "--platform", "tiktok", "--max-total", "600")
+    assert "--platform tiktok" in out.split("Continue with", 1)[1]
+
+
+def test_unknown_platform_is_an_error(tmp_path):
+    make_db(tmp_path, reel("AAAAA1"))
+    env = {**os.environ, "SRD_HOME": str(tmp_path)}
+    r = subprocess.run([sys.executable, str(SCRIPTS / "db.py"), "next", "--platform", "vimeo"],
+                       env=env, capture_output=True, text=True)
+    assert r.returncode != 0 and "invalid choice" in r.stderr
+
+
 def test_unknown_collection_says_so(tmp_path):
     _collection_db(tmp_path)
     assert "No reels in collection 'Viajes'" in run_failing(tmp_path, "next", "--collection", "Viajes")

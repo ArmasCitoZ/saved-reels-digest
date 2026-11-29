@@ -68,6 +68,8 @@
 status, unavailable, next, dump, similar, recent, marks and ideas accept --collection NAME to work
 only on one Instagram collection or YouTube playlist (as db.py collections names it,
 case-insensitive); a name no reel is in is an error that suggests the closest one.
+status, unavailable, next, dump, similar and recent accept --platform instagram|tiktok|youtube
+to work only on the reels saved on one platform (it combines with --collection).
   db.py show CODE [CODE ...]                full record
 
 In set and show, a CODE can also be a pasted Instagram, TikTok or YouTube link.
@@ -138,6 +140,20 @@ def platform(r: dict) -> str:
     return r.get("platform") or "instagram"
 
 
+def _wanted(r: dict, a) -> bool:
+    """The reel passes the --collection and --platform filters the command was given."""
+    return (in_collection(r, getattr(a, "collection", None))
+            and getattr(a, "platform", None) in (None, platform(r)))
+
+
+def _scope(a) -> str:
+    """' (collection 'IA', TikTok only)' for the filters in use, '' without any."""
+    coll, plat = getattr(a, "collection", None), getattr(a, "platform", None)
+    if not coll:
+        return f" ({dict(PLATFORMS)[plat]} only)" if plat else ""
+    return f" (collection {coll!r}, {dict(PLATFORMS)[plat]} only)" if plat else f" (collection {coll!r} only)"
+
+
 def _no_such_collection(name: str, known=()) -> None:
     guess = _closest(name.strip(), known)
     sys.exit(f"No reels in collection {name!r}."
@@ -155,7 +171,7 @@ def _check_collection(name: str | None) -> None:
 
 
 def cmd_status(a):
-    rs = [r for r in load_db()["reels"].values() if in_collection(r, a.collection)]
+    rs = [r for r in load_db()["reels"].values() if _wanted(r, a)]
     per_platform = Counter(platform(r) for r in rs)
     c = Counter()
     for r in rs:
@@ -172,7 +188,8 @@ def cmd_status(a):
                                             and not r.get("entry") and _has_content(r))
     if a.json:
         print(json.dumps({
-            "database": str(DB_PATH), "collection": a.collection, "total": c["total"],
+            "database": str(DB_PATH), "collection": a.collection, "platform": a.platform,
+            "total": c["total"],
             "platforms": {key: per_platform[key] for key, _ in PLATFORMS},
             "with_caption": c["with caption"], "meta_failed": c["meta failed"],
             "unavailable": c["deleted or private"],
@@ -182,7 +199,7 @@ def cmd_status(a):
             "images_read": c["images read"], "merged": c["merged into digest"],
             "waiting": c["relevant & not yet in digest"]}, ensure_ascii=False, indent=1))
         return
-    print(f"Database: {DB_PATH}" + (f" (collection {a.collection!r} only)" if a.collection else ""))
+    print(f"Database: {DB_PATH}{_scope(a)}")
     for k in ["total", "with caption", "meta failed", "deleted or private", "triage: None", "triage: True",
               "triage: maybe", "triage: False", "transcribed", "transcribe failed", "images read",
               "merged into digest", "relevant & not yet in digest"]:
@@ -217,7 +234,7 @@ def cmd_collections(a):
 
 
 def cmd_unavailable(a):
-    reels = [r for r in load_db()["reels"].values() if in_collection(r, a.collection)]
+    reels = [r for r in load_db()["reels"].values() if _wanted(r, a)]
     rs = [r for r in reels if r.get("meta") == "unavailable"]
     if a.json:
         print(json.dumps({"total": len(rs), "reels": [
@@ -236,7 +253,7 @@ def cmd_unavailable(a):
 def cmd_next(a):
     rs = [r for r in load_db()["reels"].values()
           if (r.get("relevant") is None or (a.maybe and r.get("relevant") == "maybe"))
-          and r.get("meta") != "unavailable" and in_collection(r, a.collection)]
+          and r.get("meta") != "unavailable" and _wanted(r, a)]
     if a.json:
         out = []
         for r in rs[: a.limit]:
@@ -250,7 +267,8 @@ def cmd_next(a):
         print(json.dumps({"total": len(rs), "reels": out}, ensure_ascii=False, indent=1))
         return
     if not rs:
-        print("Nothing left to triage" + (f" in collection {a.collection!r}." if a.collection else "."))
+        print("Nothing left to triage" + (f" in collection {a.collection!r}" if a.collection else "")
+              + (f" ({dict(PLATFORMS)[a.platform]} only)." if a.platform else "."))
         return
     print(f"{len(rs)} waiting. Showing {min(a.limit, len(rs))}:")
     for r in rs[: a.limit]:
@@ -358,6 +376,8 @@ def _dump_again(a, offset: int) -> str:
         parts.append("--all")
     if a.collection:
         parts.append(f'--collection "{a.collection}"')
+    if a.platform:
+        parts.append(f"--platform {a.platform}")
     if a.chars != DUMP_CHARS:
         parts.append(f"--chars {a.chars}")
     if a.max_total != DUMP_BUDGET:
@@ -368,7 +388,7 @@ def _dump_again(a, offset: int) -> str:
 def cmd_dump(a):
     rs = [r for r in load_db()["reels"].values()
           if (a.all or r.get("relevant") is True) and not (a.undigested and r.get("entry"))
-          and in_collection(r, a.collection) and _has_content(r)]
+          and _wanted(r, a) and _has_content(r)]
     shown = used = 0
     for r in rs[a.offset:]:
         block = _dump_block(r, a.chars)
@@ -504,7 +524,7 @@ def _similar_python(rs: list, a) -> tuple:
 
 def cmd_similar(a):
     rs = [r for r in load_db()["reels"].values()
-          if r.get("relevant") is True and _full_text(r) and in_collection(r, a.collection)]
+          if r.get("relevant") is True and _full_text(r) and _wanted(r, a)]
     binary = _rust_binary() if a.engine != "python" else None
     if a.engine == "rust" and not binary:
         sys.exit(f"reels-similar not found: build it in rust/ (cargo build --release) and put it on "
@@ -547,7 +567,7 @@ def cmd_recent(a):
     since = (a.now or time.time()) - a.days * 86400
     rs = [r for r in load_db()["reels"].values()
           if r.get("relevant") is True and (saved_ts(r) or 0) >= since
-          and in_collection(r, a.collection) and _has_content(r)]
+          and _wanted(r, a) and _has_content(r)]
     rs.sort(key=lambda r: saved_ts(r) or 0, reverse=True)
     if a.json:
         print(json.dumps({"days": a.days, "total": len(rs), "reels": [
@@ -1205,6 +1225,9 @@ def main() -> None:
     for name in ("status", "unavailable", "next", "dump", "similar", "recent", "marks", "ideas"):
         sub.choices[name].add_argument("--collection",
                                        help="only reels from this Instagram collection or YouTube playlist")
+    for name in ("status", "unavailable", "next", "dump", "similar", "recent"):
+        sub.choices[name].add_argument("--platform", choices=[key for key, _ in PLATFORMS],
+                                       help="only reels saved on this platform")
     a = ap.parse_args()
     _check_collection(getattr(a, "collection", None))
     a.fn(a)
