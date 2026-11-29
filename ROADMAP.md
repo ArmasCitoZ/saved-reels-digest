@@ -114,7 +114,7 @@ Tick the box when done and link the commit. Ideas welcome via issues.
 - [x] `db.py unavailable --json`: los posts borrados o privados en JSON (`code`, `url`, `author`, `collection`, `platform`), para limpiarlos o revisarlos desde un script; acepta `--collection`
 - [x] `--platform instagram|tiktok|youtube` en `status`, `unavailable`, `next`, `dump`, `similar` y `recent`: trabajar solo con los reels de una plataforma (p. ej. triar primero lo de TikTok), igual que `--collection`; combina con él
 - [x] `--platform` en `ideas` y `marks`: listar solo las ideas con reels de esa plataforma, contando solo esos reels (en `--min-reels` y en `+N new`), como ya hace `--collection`
-- [ ] Skill, README y CHANGELOG: documentar `next --json`, `unavailable --json` y `--platform`
+- [x] Skill, README y CHANGELOG: documentar `next --json`, `unavailable --json` y `--platform`
 
 ## Robustez
 - [x] Reanudar transcripción tras cortes de red sin repetir trabajo

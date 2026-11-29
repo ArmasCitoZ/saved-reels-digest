@@ -135,6 +135,7 @@ $PY collect.py youtube ~/Downloads/takeout.zip       # listas de YouTube (Google
 $PY collect.py youtube --url WL --browser chrome   # o tu Ver más tarde, al momento
 $PY fetch_meta.py
 $PY db.py next                               # pendientes de clasificar
+$PY db.py next --platform tiktok             # solo los de TikTok (o instagram, youtube); vale en status, dump, similar, recent, ideas, marks...
 $PY db.py set relevant true CODE1 CODE2      # marcar relevantes
 $PY db.py similar                            # posibles duplicados, también entre idiomas
 $PY db.py dump                               # lo relevante, en páginas de ~60k caracteres (--offset N)
@@ -161,6 +162,8 @@ $PY db.py status --json                      # los contadores en JSON (total, pl
 $PY db.py collections --json                 # colecciones y listas en JSON (name, reels, youtube_playlist)
 $PY db.py recent --days 7 --json             # lo guardado esta semana en JSON (code, author, url, saved, entry)
 $PY db.py similar --json                     # posibles duplicados como listas de códigos (groups, cross_language)
+$PY db.py next --json                        # los pendientes en JSON (code, author, collection, platform, caption), sin columnas que un "|" descoloque
+$PY db.py unavailable --json                 # los borrados o privados en JSON (code, url, author, collection, platform)
 $PY db.py check --json --strict              # el informe de check en JSON (ok, problems, hints, fixed); sigue saliendo con error si hay algo que arreglar
 $PY db.py ideas subagentes                   # los reels de una idea: fecha, código, autor y enlace
 $PY db.py ideas subagentes --since-mark      # solo los guardados después de marcarla (los +N new de marks)

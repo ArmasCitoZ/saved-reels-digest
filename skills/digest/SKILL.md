@@ -96,9 +96,14 @@ YouTube playlist, run `PY SCRIPTS/db.py collections` to see the exact names (fro
 official export and the playlist titles), then add `--collection "<name>"` to every
 `db.py next`, `db.py dump`, `db.py similar` and `transcribe.py` call below (`db.py status --collection "<name>"` shows
 the progress of that collection alone). Mention that reels saved outside any collection
-are left out.
+are left out. If the user only wants one platform ("just my TikToks"), add
+`--platform tiktok` (or `instagram`, `youtube`) to the same `db.py` calls instead (`status`,
+`unavailable`, `recent`, `ideas` and `marks` take it too, and it combines with `--collection`).
 
-Loop: `PY SCRIPTS/db.py next --limit 60` → decide each line → write decisions:
+Loop: `PY SCRIPTS/db.py next --limit 60` → decide each line → write decisions
+(`next --json` gives the same reels as JSON: `total`, then `code`, `author`, `collection`,
+`platform` and `caption` per reel; prefer it when captions are full of `|`, which break the
+columns):
 
 ```
 PY SCRIPTS/db.py set relevant true  CODE1 CODE2 ...
@@ -225,7 +230,7 @@ _Updated YYYY-MM-DD · N saved · N on topic · N unique ideas after merging_
    `subagents`): read both, and only if they really are one idea run the rename it suggests
    and join their text. `db.py check --json` prints the same report as JSON (`ok`, `ideas`,
    `problems`, `hints`, `fixed`) and still exits with status 1 under `--strict`, for scripts and
-   CI; `status`, `collections`, `recent` and `similar` take `--json` too.
+   CI; `status`, `collections`, `next`, `unavailable`, `recent` and `similar` take `--json` too.
 
 When the user says they tried an idea or it is not for them ("ya probé lo de los
 subagentes", "eso no me sirve"), record it right away:
@@ -320,5 +325,6 @@ any of those old decisions deserves another look.
 - Export parse finds 0 links: they chose HTML or the wrong section; any file
   containing instagram.com/p|reel links works: `collect.py export path/to/file`.
 - Private or deleted posts are marked `unavailable` by `fetch_meta.py` and skipped by
-  triage and transcription. `PY SCRIPTS/db.py unavailable` lists them; mention the count
+  triage and transcription. `PY SCRIPTS/db.py unavailable` lists them (`--json`: `total` and
+  each post's `code`, `url`, `author`, `collection`, `platform`); mention the count
   in the final summary so the user knows some saves are gone.
