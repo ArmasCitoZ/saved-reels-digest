@@ -1,4 +1,6 @@
 """db.py ideas: every idea the database knows, to reuse slugs while merging."""
+import json
+
 from test_db import make_db, reel, run, run_failing
 
 
@@ -359,3 +361,27 @@ def test_ideas_json_with_no_ideas_and_with_slugs(tmp_path):
     assert json.loads(run(tmp_path, "ideas", "--json")) == {"total": 0, "ideas": []}
     make_db(tmp_path, reel("AAAAA1", relevant=True, entry="hooks"))
     assert "--json prints the list of ideas" in run_failing(tmp_path, "ideas", "hooks", "--json")
+
+
+def test_ideas_can_list_one_platform(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", entry="hooks"),
+            reel("tt7400000000000000001", platform="tiktok", entry="hooks", collection="IA"),
+            reel("tt7400000000000000002", platform="tiktok", entry="hooks"),
+            reel("ytdQw4w9WgXcQ", platform="youtube", entry="subagents", collection="IA"))
+    out = run(tmp_path, "ideas", "--platform", "tiktok")
+    assert out.startswith("1 ideas with reels from TikTok")
+    # only the reels saved on that platform are counted, in the list and in --min-reels
+    assert [r[:2] for r in rows(out)] == [["hooks", "2"]]
+    assert [r[0] for r in rows(run(tmp_path, "ideas", "--platform", "instagram", "--min-reels", "2"))] == []
+    both = run(tmp_path, "ideas", "--platform", "youtube", "--collection", "IA")
+    assert both.startswith("1 ideas with reels from 'IA' on YouTube")
+    data = json.loads(run(tmp_path, "ideas", "--json", "--platform", "tiktok"))
+    assert [(i["slug"], i["reels"]) for i in data["ideas"]] == [("hooks", 2)]
+
+
+def test_ideas_platform_without_merged_reels(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", entry="hooks"), reel("ytdQw4w9WgXcQ", platform="youtube"),
+            reel("tt7400000000000000001", platform="tiktok", entry="pasta"))
+    assert "No idea has reels from YouTube yet." in run(tmp_path, "ideas", "--platform", "youtube")
+    assert "No reel from TikTok points to hooks" in run_failing(
+        tmp_path, "ideas", "hooks", "--platform", "tiktok")

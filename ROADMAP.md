@@ -113,7 +113,7 @@ Tick the box when done and link the commit. Ideas welcome via issues.
 - [x] `db.py next --json`: los posts pendientes de triaje en JSON (`code`, `author`, `collection`, `platform`, `caption`; con `--maybe`, también `transcript` e `images`), con `total` y los mismos `--limit` y `--chars`, para que Claude haga el triaje sin partir líneas por `|` (un caption con `|` hoy descoloca las columnas)
 - [x] `db.py unavailable --json`: los posts borrados o privados en JSON (`code`, `url`, `author`, `collection`, `platform`), para limpiarlos o revisarlos desde un script; acepta `--collection`
 - [x] `--platform instagram|tiktok|youtube` en `status`, `unavailable`, `next`, `dump`, `similar` y `recent`: trabajar solo con los reels de una plataforma (p. ej. triar primero lo de TikTok), igual que `--collection`; combina con él
-- [ ] `--platform` en `ideas` y `marks`: listar solo las ideas con reels de esa plataforma, contando solo esos reels (en `--min-reels` y en `+N new`), como ya hace `--collection`
+- [x] `--platform` en `ideas` y `marks`: listar solo las ideas con reels de esa plataforma, contando solo esos reels (en `--min-reels` y en `+N new`), como ya hace `--collection`
 - [ ] Skill, README y CHANGELOG: documentar `next --json`, `unavailable --json` y `--platform`
 
 ## Robustez

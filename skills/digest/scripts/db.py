@@ -68,8 +68,9 @@
 status, unavailable, next, dump, similar, recent, marks and ideas accept --collection NAME to work
 only on one Instagram collection or YouTube playlist (as db.py collections names it,
 case-insensitive); a name no reel is in is an error that suggests the closest one.
-status, unavailable, next, dump, similar and recent accept --platform instagram|tiktok|youtube
-to work only on the reels saved on one platform (it combines with --collection).
+status, unavailable, next, dump, similar, recent, marks and ideas accept --platform
+instagram|tiktok|youtube to work only on the reels saved on one platform (it combines with
+--collection; in marks and ideas, +N new and --min-reels count only those reels).
   db.py show CODE [CODE ...]                full record
 
 In set and show, a CODE can also be a pasted Instagram, TikTok or YouTube link.
@@ -152,6 +153,19 @@ def _scope(a) -> str:
     if not coll:
         return f" ({dict(PLATFORMS)[plat]} only)" if plat else ""
     return f" (collection {coll!r}, {dict(PLATFORMS)[plat]} only)" if plat else f" (collection {coll!r} only)"
+
+
+def _from(a) -> str:
+    """' from collection 'IA' on TikTok' for the filters in use, '' without any."""
+    coll, plat = getattr(a, "collection", None), getattr(a, "platform", None)
+    return ((f" from collection {coll!r}" if coll else "")
+            + ((" on " if coll else " from ") + dict(PLATFORMS)[plat] if plat else ""))
+
+
+def _flags(a) -> str:
+    """The --collection and --platform flags in use, to repeat them in a suggested command."""
+    return ((f' --collection "{a.collection}"' if getattr(a, "collection", None) else "")
+            + (f" --platform {a.platform}" if getattr(a, "platform", None) else ""))
 
 
 def _no_such_collection(name: str, known=()) -> None:
@@ -653,10 +667,10 @@ def cmd_marks(a):
             kind = f"{a.status} " if a.status else ""
             _marks_empty(a, f"No {kind}idea was marked more than {a.older_than} days ago.")
             return
-    # with --collection, only the ideas with reels from it, and +N counts only those reels
-    reels = [r for r in db["reels"].values() if in_collection(r, a.collection)]
-    where = f" from collection {a.collection!r}" if a.collection else ""
-    if a.collection:
+    # with --collection or --platform, only the ideas with reels from it, and +N counts only those
+    reels = [r for r in db["reels"].values() if _wanted(r, a)]
+    where = _from(a)
+    if a.collection or a.platform:
         linked = {r.get("entry") for r in reels}
         entries = {k: e for k, e in entries.items() if k in linked}
         if not entries:
@@ -700,9 +714,8 @@ def cmd_marks(a):
               + (f"  {e['note']}" if e.get("note") else ""))
     back = sorted(s for s, e in entries.items() if newer.get(s) and e.get("status") == "discarded")
     if back:
-        flag = f' --collection "{a.collection}"' if a.collection else ""
         print(f"Discarded but still saving reels{where} about: {', '.join(back)}."
-              f" Maybe worth another look: db.py ideas {' '.join(back)}{flag}")
+              f" Maybe worth another look: db.py ideas {' '.join(back)}{_flags(a)}")
     elif newer:
         print(f"+N new: reels{where} saved about that idea after it was marked"
               " (db.py ideas SLUG lists them).")
@@ -736,7 +749,7 @@ def cmd_ideas(a):
     marks = db.get("entries") or {}
     ideas = {}
     for r in db["reels"].values():
-        if r.get("entry") and in_collection(r, a.collection):
+        if r.get("entry") and _wanted(r, a):
             ideas.setdefault(r["entry"], []).append(r)
     if a.slugs:
         used = [f for f, v in (("--older-than", a.older_than), ("--newer-than", a.newer_than),
@@ -747,9 +760,9 @@ def cmd_ideas(a):
             what = "prints the list of ideas" if flag == "--json" else "filters the list of ideas"
             sys.exit(f"{flag} {what}; leave out the slugs to use it.")
         if not ideas:
-            _no_ideas(a.collection)
+            _no_ideas(a)
             return
-        _show_ideas(a.slugs, ideas, marks, a.collection, a.since_mark)
+        _show_ideas(a.slugs, ideas, marks, _from(a), a.since_mark)
         return
     if a.min_reels is not None and a.min_reels < 1:
         sys.exit("--min-reels needs a number of reels of 1 or more.")
@@ -767,7 +780,7 @@ def cmd_ideas(a):
         if a.json:
             print(json.dumps({"total": 0, "ideas": []}))
         else:
-            _no_ideas(a.collection)
+            _no_ideas(a)
         return
 
     def status(slug):
@@ -822,7 +835,8 @@ def cmd_ideas(a):
             what.append(f"has {a.min_reels} or more reels")
         print(f"None of the {len(ideas)} ideas {' and '.join(what)}.")
         return
-    where = f" with reels from {a.collection!r}" if a.collection else ""
+    where = f" with reels{_from(a)}".replace(" from collection ", " from ", 1)
+    where = where if a.collection or a.platform else ""
     hidden = 0
     if a.limit is not None and len(rows) > a.limit:
         hidden = len(rows) - a.limit
@@ -833,7 +847,7 @@ def cmd_ideas(a):
     width = max(len(slug) for slug, _ in rows)
     for slug, rs in rows:
         # +N new counts every reel of the idea saved after the mark, like db.py marks,
-        # even when --collection only shows some of them
+        # even when --collection or --platform only shows some of them
         n = newer.get(slug, 0) if status(slug) != "todo" else 0
         print(f"  {slug:{width}}  {len(rs):3}  {_day(newest(rs) or None)}  {status(slug)}"
               + (f"  +{n} new" if n else ""))
@@ -843,12 +857,12 @@ def cmd_ideas(a):
         print(f"... and {hidden} more (raise --limit or leave it out to see them all).")
 
 
-def _no_ideas(collection: str | None) -> None:
-    print(f"No idea has reels from collection {collection!r} yet." if collection
+def _no_ideas(a) -> None:
+    print(f"No idea has reels{_from(a)} yet." if a.collection or a.platform
           else "No ideas yet: reels get one with db.py set entry SLUG CODE ... while merging.")
 
 
-def _show_ideas(slugs, ideas: dict, marks: dict, collection: str | None,
+def _show_ideas(slugs, ideas: dict, marks: dict, where: str = "",
                 since_mark: bool = False) -> None:
     """The reels behind each slug, newest saved first, to see where an idea comes from.
 
@@ -857,7 +871,6 @@ def _show_ideas(slugs, ideas: dict, marks: dict, collection: str | None,
     slugs = list(dict.fromkeys(slugs))
     unknown = [s for s in slugs if s not in ideas]
     if len(unknown) == len(slugs):
-        where = f" from collection {collection!r}" if collection else ""
         sys.exit(f"No reel{where} points to {', '.join(unknown)} (typo?).{_guesses(unknown, ideas)}"
                  " See every idea with: db.py ideas")
     for slug in slugs:
@@ -1202,7 +1215,8 @@ def main() -> None:
                    help="print the list as JSON (total, then each idea's slug, reels, last_saved,"
                         " status, note and new_since_mark)")
     p.add_argument("--min-reels", type=int, metavar="N",
-                   help="only ideas backed by at least N reels (with --collection, N reels from it)")
+                   help="only ideas backed by at least N reels (with --collection or --platform,"
+                        " N reels from it)")
     p.add_argument("--since-mark", action="store_true",
                    help="with slugs: only the reels saved after the idea was marked")
     p.add_argument("--now", type=float, help=argparse.SUPPRESS)  # fixed clock for tests
@@ -1225,7 +1239,7 @@ def main() -> None:
     for name in ("status", "unavailable", "next", "dump", "similar", "recent", "marks", "ideas"):
         sub.choices[name].add_argument("--collection",
                                        help="only reels from this Instagram collection or YouTube playlist")
-    for name in ("status", "unavailable", "next", "dump", "similar", "recent"):
+    for name in ("status", "unavailable", "next", "dump", "similar", "recent", "marks", "ideas"):
         sub.choices[name].add_argument("--platform", choices=[key for key, _ in PLATFORMS],
                                        help="only reels saved on this platform")
     a = ap.parse_args()

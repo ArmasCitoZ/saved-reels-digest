@@ -361,3 +361,25 @@ def test_marks_json_has_the_same_rows_filters_and_order(tmp_path):
 def test_marks_json_with_no_marks(tmp_path):
     make_db(tmp_path, reel("AAAAA1", relevant=True, entry="subagents"))
     assert json.loads(run(tmp_path, "marks", "--json")) == {"total": 0, "marks": []}
+
+
+def test_marks_platform_counts_only_its_reels(tmp_path):
+    marked = 1762000000
+    make_db(tmp_path,
+            reel("AAAAA1", relevant=True, entry="subagents", saved_at=marked + 86400),
+            reel("tt7400000000000000001", platform="tiktok", relevant=True, entry="subagents",
+                 saved_at=marked + 86400),
+            reel("tt7400000000000000002", platform="tiktok", relevant=True, entry="mcp-servers",
+                 collection="IA", saved_at=marked + 86400),
+            reel("CCCCC3", relevant=True, entry="hooks", saved_at=marked + 86400))
+    _with_marks(tmp_path, {"subagents": {"status": "tried", "updated": marked},
+                           "hooks": {"status": "discarded", "updated": marked},
+                           "mcp-servers": {"status": "discarded", "updated": marked}})
+    data = json.loads(run(tmp_path, "marks", "--json", "--platform", "tiktok"))
+    # hooks has no TikTok reels, and +N counts only the TikTok ones
+    assert [(m["slug"], m["new_since_mark"]) for m in data["marks"]] == [("mcp-servers", 1), ("subagents", 1)]
+    out = run(tmp_path, "marks", "--new", "--status", "discarded", "--platform", "tiktok",
+              "--collection", "IA")
+    assert "Discarded but still saving reels from collection 'IA' on TikTok about: mcp-servers." in out
+    assert 'db.py ideas mcp-servers --collection "IA" --platform tiktok' in out
+    assert "No marked idea has reels from YouTube." in run(tmp_path, "marks", "--platform", "youtube")
