@@ -152,7 +152,10 @@ text; set each to `true` or `false`.
    matches between reels in different languages. Treat both as hints. Then read
    everything: `PY SCRIPTS/db.py dump --undigested`. Output is capped at ~60,000
    characters per call; when it ends with `Continue with: dump --offset N`, run that
-   command for the next page and keep going until no such line appears. Group by **meaning**, not wording: two creators explaining the
+   command for the next page and keep going until no such line appears (`dump --json` gives
+   the same pages as JSON: each reel's `code`, `author`, `url`, `entry`, `saved`, `caption`,
+   `lang`, `transcript` and `images`, with `next_offset` for the next `--offset`, or `null` at
+   the end; prefer it when captions quote other posts or contain `###`). Group by **meaning**, not wording: two creators explaining the
    same trick, tool, prompt or workflow are one entry, even in different languages.
 2. For each group, keep the most complete and concrete version; add details only the
    other reels mention; flag contradictions; flag hype or likely outdated claims
@@ -230,7 +233,9 @@ _Updated YYYY-MM-DD · N saved · N on topic · N unique ideas after merging_
    `subagents`): read both, and only if they really are one idea run the rename it suggests
    and join their text. `db.py check --json` prints the same report as JSON (`ok`, `ideas`,
    `problems`, `hints`, `fixed`) and still exits with status 1 under `--strict`, for scripts and
-   CI; `status`, `collections`, `next`, `unavailable`, `recent` and `similar` take `--json` too.
+   CI; `status`, `collections`, `next`, `unavailable`, `dump`, `recent` and `similar` take `--json`
+   too, and so does `db.py ideas SLUG` (each idea's mark, note and reels) for checking where
+   an idea comes from before merging or renaming it.
 
 When the user says they tried an idea or it is not for them ("ya probé lo de los
 subagentes", "eso no me sirve"), record it right away:

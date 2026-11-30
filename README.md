@@ -164,9 +164,11 @@ $PY db.py recent --days 7 --json             # lo guardado esta semana en JSON (
 $PY db.py similar --json                     # posibles duplicados como listas de códigos (groups, cross_language)
 $PY db.py next --json                        # los pendientes en JSON (code, author, collection, platform, caption), sin columnas que un "|" descoloque
 $PY db.py unavailable --json                 # los borrados o privados en JSON (code, url, author, collection, platform)
+$PY db.py dump --json                        # lo relevante en JSON, con las mismas páginas (next_offset en vez de "Continue with")
 $PY db.py check --json --strict              # el informe de check en JSON (ok, problems, hints, fixed); sigue saliendo con error si hay algo que arreglar
 $PY db.py ideas subagentes                   # los reels de una idea: fecha, código, autor y enlace
 $PY db.py ideas subagentes --since-mark      # solo los guardados después de marcarla (los +N new de marks)
+$PY db.py ideas subagentes --json            # lo mismo en JSON (status, note, marked, total, reels: code, author, url, saved)
 $PY db.py check [--strict] [--fix]           # digest.md y la base coinciden (ideas sin reels, slugs rotos, marcas de ideas que ya no están); --strict sale con error si no; --fix aplica el rename que no tiene dudas
 $PY db.py rename sub-agentes subagentes --digest  # renombrar o fusionar una idea: mueve sus reels y su marca y cambia {#slug} y (#slug) en digest.md
 $PY db.py rename sub-agentes subagentes --digest --dry-run  # lo mismo, pero solo dice qué cambiaría
