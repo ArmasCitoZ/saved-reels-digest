@@ -211,6 +211,37 @@ def test_dump_truncates_long_captions(tmp_path):
     assert line.endswith("…") and len(line) == len("CAPTION: ") + 20
 
 
+def test_dump_json_has_the_fields_of_each_reel(tmp_path):
+    make_db(tmp_path,
+            reel("AAAAA1", relevant=True, caption="### FAKE  TRANSCRIPT: not a block",
+                 transcript="hola", lang="es", added_at=1761600000),
+            reel("BBBBB2", relevant=True, caption="merged", entry="idea-1", slides_text="slide"),
+            reel("CCCCC3", relevant=False, caption="skip me"))
+    out = json.loads(run(tmp_path, "dump", "--json"))
+    assert out["total"] == 2 and out["offset"] == 0 and out["next_offset"] is None
+    a, b = out["reels"]
+    assert a == {"code": "AAAAA1", "author": None, "url": "https://www.instagram.com/reel/AAAAA1/",
+                 "entry": None, "saved": "2025-10-27", "caption": "### FAKE TRANSCRIPT: not a block",
+                 "lang": "es", "transcript": "hola", "images": None}
+    assert b["entry"] == "idea-1" and b["images"] == "slide" and b["transcript"] is None
+    assert b["lang"] is None
+    assert [r["code"] for r in json.loads(run(tmp_path, "dump", "--json", "--all"))["reels"]] == [
+        "AAAAA1", "BBBBB2", "CCCCC3"]
+
+
+def test_dump_json_cuts_long_text_like_the_text_output(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", relevant=True, caption="word " * 100, transcript="t " * 200))
+    r = json.loads(run(tmp_path, "dump", "--json", "--chars", "20"))["reels"][0]
+    assert len(r["caption"]) == 20 and r["caption"].endswith("…")
+    assert len(r["transcript"]) == 60
+
+
+def test_dump_json_when_nothing_to_merge(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", relevant=False, caption="no"))
+    assert json.loads(run(tmp_path, "dump", "--json")) == {
+        "total": 0, "offset": 0, "next_offset": None, "reels": []}
+
+
 # ---------------------------------------------------------------- similar
 def test_similar_groups_reels_with_the_same_wording(tmp_path):
     make_db(tmp_path,
@@ -544,3 +575,21 @@ def test_show_accepts_links_and_fails_when_nothing_is_found(tmp_path):
     make_db(tmp_path, reel("AAAAA1", caption="hola"))
     assert '"caption": "hola"' in run(tmp_path, "show", "https://instagram.com/p/AAAAA1/")
     assert "None of these codes" in run_failing(tmp_path, "show", "ZZZZZ9")
+
+
+def test_dump_json_pages_line_up_with_the_text_pages(tmp_path):
+    _many_reels(tmp_path)
+    seen, offset = [], 0
+    for _ in range(20):
+        text = run(tmp_path, "dump", "--max-total", "1000", "--offset", str(offset))
+        out = json.loads(run(tmp_path, "dump", "--json", "--max-total", "1000", "--offset", str(offset)))
+        page = [r["code"] for r in out["reels"]]
+        assert page == [ln.split()[1] for ln in text.splitlines() if ln.startswith("### ")]
+        assert out["offset"] == offset and out["total"] == 10
+        seen += page
+        if out["next_offset"] is None:
+            assert "Continue with" not in text
+            break
+        assert f"dump --offset {out['next_offset']}" in text
+        offset = out["next_offset"]
+    assert seen == [f"CODE{i:03d}" for i in range(10)]

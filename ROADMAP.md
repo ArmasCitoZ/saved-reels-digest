@@ -115,7 +115,7 @@ Tick the box when done and link the commit. Ideas welcome via issues.
 - [x] `--platform instagram|tiktok|youtube` en `status`, `unavailable`, `next`, `dump`, `similar` y `recent`: trabajar solo con los reels de una plataforma (p. ej. triar primero lo de TikTok), igual que `--collection`; combina con él
 - [x] `--platform` en `ideas` y `marks`: listar solo las ideas con reels de esa plataforma, contando solo esos reels (en `--min-reels` y en `+N new`), como ya hace `--collection`
 - [x] Skill, README y CHANGELOG: documentar `next --json`, `unavailable --json` y `--platform`
-- [ ] `db.py dump --json`: los reels para fusionar en JSON (`code`, `author`, `url`, `entry`, `saved`, `caption`, `lang`, `transcript`, `images`), con el mismo límite de tamaño, `total` y `next_offset` (`null` al terminar) en vez de la línea "Continue with"; hoy un caption que contenga `### ` o `TRANSCRIPT:` se confunde con el comienzo de otro bloque
+- [x] `db.py dump --json`: los reels para fusionar en JSON (`code`, `author`, `url`, `entry`, `saved`, `caption`, `lang`, `transcript`, `images`), con el mismo límite de tamaño, `total` y `next_offset` (`null` al terminar) en vez de la línea "Continue with"; hoy un caption que contenga `### ` o `TRANSCRIPT:` se confunde con el comienzo de otro bloque
 - [ ] `db.py ideas SLUG --json`: los reels de esas ideas en JSON (con su marca, nota y, con `--since-mark`, solo los nuevos), para revisar una idea antes de fusionarla sin leer columnas; hoy `--json` con slugs es un error
 - [ ] Skill, README y CHANGELOG: documentar `dump --json` e `ideas SLUG --json`
 - [ ] `transcribe.py --platform`: transcribir solo los reels de una plataforma (p. ej. primero los de YouTube, que suelen ser más largos), como ya aceptan los comandos de `db.py`

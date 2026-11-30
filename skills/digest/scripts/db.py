@@ -14,7 +14,10 @@
   db.py set FIELD VALUE CODE [CODE ...]     e.g. set relevant true C1 C2 / set topic "Claude Code" C3
   db.py dump [--undigested] [--all]         relevant reels with caption + transcript, for merging
             [--max-total 60000] [--offset N]   output is capped; continue with --offset;
-            [--chars 600]                      --chars cuts each caption (transcripts get 3x)
+            [--chars 600] [--json]             --chars cuts each caption (transcripts get 3x);
+                                            --json: the same page as JSON (total, offset,
+                                            next_offset or null, reels: code, author, url,
+                                            entry, saved, caption, lang, transcript, images)
   db.py similar [--threshold 0.3]           groups of reels that probably say the same thing,
             [--ngram-threshold 0.1]            also across languages (by similar spellings);
             [--engine auto|python|rust]        uses the Rust reels-similar if installed (faster);
@@ -381,6 +384,17 @@ def _dump_block(r, chars: int) -> str:
     return "\n".join(lines) + "\n\n"
 
 
+def _dump_item(r, chars: int) -> dict:
+    """The same reel as _dump_block, as fields: a caption can hold '### ' or 'TRANSCRIPT:'."""
+    ts = saved_ts(r)
+    return {"code": r["shortcode"], "author": r.get("author"), "url": r.get("url"),
+            "entry": r.get("entry") or None, "saved": _day(ts) if ts else None,
+            "caption": _short(r.get("caption"), chars) or None,
+            "lang": r.get("lang") if r.get("transcript") else None,
+            "transcript": _short(r.get("transcript"), chars * 3) or None,
+            "images": _short(r.get("slides_text"), chars * 3) or None}
+
+
 def _dump_again(a, offset: int) -> str:
     """The command that shows the next page: the same filters, or the offsets would not line up."""
     parts = [f"dump --offset {offset}"]
@@ -404,16 +418,25 @@ def cmd_dump(a):
           if (a.all or r.get("relevant") is True) and not (a.undigested and r.get("entry"))
           and _wanted(r, a) and _has_content(r)]
     shown = used = 0
+    items = []
     for r in rs[a.offset:]:
         block = _dump_block(r, a.chars)
         # always print at least one reel, then stop before going over the budget
+        # (measured on the text block in both formats, so --json pages line up with the text)
         if a.max_total and shown and used + len(block) > a.max_total:
             break
-        sys.stdout.write(block)
+        if a.json:
+            items.append(_dump_item(r, a.chars))
+        else:
+            sys.stdout.write(block)
         used += len(block)
         shown += 1
     end = a.offset + shown
-    if end < len(rs):
+    if a.json:
+        print(json.dumps({"total": len(rs), "offset": a.offset,
+                          "next_offset": end if end < len(rs) else None, "reels": items},
+                         ensure_ascii=False, indent=1))
+    elif end < len(rs):
         print(f"-- {len(rs) - end} more reels not shown (output limited to ~{a.max_total} chars). "
               f"Continue with: {_dump_again(a, end)}")
     print(f"(reels {a.offset + 1 if shown else a.offset}-{end} of {len(rs)})", file=sys.stderr)
@@ -1166,6 +1189,8 @@ def main() -> None:
     p.add_argument("--max-total", type=int, default=DUMP_BUDGET,
                    help="stop after about this many characters (0 = no limit)")
     p.add_argument("--offset", type=int, default=0, help="skip the first N reels (to continue)")
+    p.add_argument("--json", action="store_true",
+                   help="the same page as JSON: total, offset, next_offset and the reels' fields")
     p.set_defaults(fn=cmd_dump)
     p = sub.add_parser("similar"); p.add_argument("--threshold", type=float, default=0.3)
     p.add_argument("--ngram-threshold", type=float, default=0.1,
