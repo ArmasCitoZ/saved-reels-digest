@@ -360,7 +360,47 @@ def test_ideas_json_with_no_ideas_and_with_slugs(tmp_path):
     make_db(tmp_path, reel("AAAAA1", relevant=True))
     assert json.loads(run(tmp_path, "ideas", "--json")) == {"total": 0, "ideas": []}
     make_db(tmp_path, reel("AAAAA1", relevant=True, entry="hooks"))
-    assert "--json prints the list of ideas" in run_failing(tmp_path, "ideas", "hooks", "--json")
+    out = json.loads(run(tmp_path, "ideas", "hooks", "--json"))
+    assert [i["slug"] for i in out["ideas"]] == ["hooks"] and out["unknown"] == []
+
+
+def test_ideas_slugs_json_lists_the_reels_of_each_idea(tmp_path):
+    marked = 1762000000
+    make_db(tmp_path, reel("AAAAA1", entry="hooks", author="ana", saved_at=marked - 86400),
+            reel("BBBBB2", entry="hooks", saved_at=marked + 86400),
+            reel("DDDDD4", entry="hooks", added_at=None),
+            reel("CCCCC3", entry="subagents", saved_at=1761000000))
+    _mark_at(tmp_path, "hooks", "discarded", marked, "too slow")
+    out = json.loads(run(tmp_path, "ideas", "hooks", "subagents", "hookz", "--json"))
+    hooks, subagents = out["ideas"]
+    assert out["unknown"] == ["hookz"]
+    assert {k: hooks[k] for k in ("slug", "status", "note", "marked", "total")} == {
+        "slug": "hooks", "status": "discarded", "note": "too slow", "marked": "2025-11-01", "total": 3}
+    # newest saved first, unknown dates last, as in the text
+    assert [r["code"] for r in hooks["reels"]] == ["BBBBB2", "AAAAA1", "DDDDD4"]
+    assert hooks["reels"][1] == {"code": "AAAAA1", "author": "ana",
+                                 "url": "https://www.instagram.com/reel/AAAAA1/", "saved": "2025-10-31"}
+    assert hooks["reels"][2]["saved"] is None
+    assert subagents["status"] == "todo" and subagents["marked"] is None and subagents["note"] is None
+
+
+def test_ideas_slugs_json_since_mark(tmp_path):
+    marked = 1762000000
+    make_db(tmp_path, reel("AAAAA1", entry="hooks", saved_at=marked - 86400),
+            reel("BBBBB2", entry="hooks", saved_at=marked + 86400),
+            reel("DDDDD4", entry="hooks", added_at=None),  # no date: never new
+            reel("CCCCC3", entry="subagents", saved_at=1761000000))
+    _mark_at(tmp_path, "hooks", "tried", marked)
+    out = json.loads(run(tmp_path, "ideas", "hooks", "subagents", "--since-mark", "--json"))
+    hooks, subagents = out["ideas"]
+    assert [r["code"] for r in hooks["reels"]] == ["BBBBB2"] and hooks["total"] == 3
+    # not marked: no reel counts as new, like the text output says
+    assert subagents["reels"] == [] and subagents["total"] == 1
+
+
+def test_ideas_slugs_json_with_only_unknown_slugs_is_an_error(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", entry="hooks"))
+    assert "Did you mean" in run_failing(tmp_path, "ideas", "hookz", "--json")
 
 
 def test_ideas_can_list_one_platform(tmp_path):

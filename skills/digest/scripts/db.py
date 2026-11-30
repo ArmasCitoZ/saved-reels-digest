@@ -52,8 +52,10 @@
                                             --json: the same list as JSON (total, ideas: slug,
                                             reels, last_saved, status, note, new_since_mark)
   db.py ideas SLUG [SLUG ...]               the reels of these ideas: date, code, author, link;
-            [--since-mark]                     --since-mark: only those saved after the idea was
-                                            marked (the +N new of db.py marks)
+            [--since-mark] [--json]            --since-mark: only those saved after the idea was
+                                            marked (the +N new of db.py marks); --json: the
+                                            same as JSON (ideas: slug, status, note, marked,
+                                            total, reels: code, author, url, saved; unknown)
   db.py rename OLD NEW [--digest [PATH]]    move every reel of an idea (and its mark) to another
             [--dry-run]                        slug, after renaming it or merging it into NEW;
                                             --digest also renames {#OLD} and (#OLD) in digest.md;
@@ -776,16 +778,13 @@ def cmd_ideas(a):
             ideas.setdefault(r["entry"], []).append(r)
     if a.slugs:
         used = [f for f, v in (("--older-than", a.older_than), ("--newer-than", a.newer_than),
-                               ("--min-reels", a.min_reels), ("--limit", a.limit),
-                               ("--json", a.json or None)) if v is not None]
+                               ("--min-reels", a.min_reels), ("--limit", a.limit)) if v is not None]
         if used:
-            flag = used[0]
-            what = "prints the list of ideas" if flag == "--json" else "filters the list of ideas"
-            sys.exit(f"{flag} {what}; leave out the slugs to use it.")
-        if not ideas:
+            sys.exit(f"{used[0]} filters the list of ideas; leave out the slugs to use it.")
+        if not ideas and not a.json:
             _no_ideas(a)
             return
-        _show_ideas(a.slugs, ideas, marks, _from(a), a.since_mark)
+        _show_ideas(a.slugs, ideas, marks, _from(a), a.since_mark, a.json)
         return
     if a.min_reels is not None and a.min_reels < 1:
         sys.exit("--min-reels needs a number of reels of 1 or more.")
@@ -886,7 +885,7 @@ def _no_ideas(a) -> None:
 
 
 def _show_ideas(slugs, ideas: dict, marks: dict, where: str = "",
-                since_mark: bool = False) -> None:
+                since_mark: bool = False, as_json: bool = False) -> None:
     """The reels behind each slug, newest saved first, to see where an idea comes from.
 
     since_mark: only the reels saved after the idea was marked, the ones db.py marks
@@ -896,6 +895,24 @@ def _show_ideas(slugs, ideas: dict, marks: dict, where: str = "",
     if len(unknown) == len(slugs):
         sys.exit(f"No reel{where} points to {', '.join(unknown)} (typo?).{_guesses(unknown, ideas)}"
                  " See every idea with: db.py ideas")
+    if as_json:
+        out = []
+        for slug in slugs:
+            if slug not in ideas:
+                continue
+            rs = sorted(ideas[slug], key=lambda r: saved_ts(r) or 0, reverse=True)
+            m = marks.get(slug, {})
+            when = m.get("updated") if m.get("status") else None
+            when = when if isinstance(when, (int, float)) else None
+            if since_mark:
+                # unmarked (or undated) ideas have no reel that counts as new, as in the text
+                rs = [r for r in rs if when and (saved_ts(r) or 0) > when]
+            out.append({"slug": slug, "status": m.get("status", "todo"), "note": m.get("note"),
+                        "marked": _day(when) if when else None, "total": len(ideas[slug]),
+                        "reels": [{"code": r["shortcode"], "author": r.get("author"), "url": r.get("url"),
+                                   "saved": _day(saved_ts(r)) if saved_ts(r) else None} for r in rs]})
+        print(json.dumps({"ideas": out, "unknown": unknown}, ensure_ascii=False, indent=1))
+        return
     for slug in slugs:
         if slug not in ideas:
             continue
@@ -1238,7 +1255,7 @@ def main() -> None:
                    help="show only the first N ideas after filtering and sorting")
     p.add_argument("--json", action="store_true",
                    help="print the list as JSON (total, then each idea's slug, reels, last_saved,"
-                        " status, note and new_since_mark)")
+                        " status, note and new_since_mark); with slugs, their reels as JSON")
     p.add_argument("--min-reels", type=int, metavar="N",
                    help="only ideas backed by at least N reels (with --collection or --platform,"
                         " N reels from it)")
