@@ -120,6 +120,7 @@ Tick the box when done and link the commit. Ideas welcome via issues.
 - [x] Skill, README y CHANGELOG: documentar `dump --json` e `ideas SLUG --json`
 - [x] `transcribe.py --platform`: transcribir solo los reels de una plataforma (p. ej. primero los de YouTube, que suelen ser más largos), como ya aceptan los comandos de `db.py`
 - [x] `db.py show` con varios códigos: imprimir una lista JSON válida (hoy son objetos seguidos que `json.loads` no puede leer de una vez); con un solo código, igual que ahora
+- [x] Skill, README y CHANGELOG: documentar `transcribe.py --platform` y `db.py show` con varios códigos
 
 ## Robustez
 - [x] Reanudar transcripción tras cortes de red sin repetir trabajo

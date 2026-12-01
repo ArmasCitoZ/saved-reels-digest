@@ -97,8 +97,8 @@ official export and the playlist titles), then add `--collection "<name>"` to ev
 `db.py next`, `db.py dump`, `db.py similar` and `transcribe.py` call below (`db.py status --collection "<name>"` shows
 the progress of that collection alone). Mention that reels saved outside any collection
 are left out. If the user only wants one platform ("just my TikToks"), add
-`--platform tiktok` (or `instagram`, `youtube`) to the same `db.py` calls instead (`status`,
-`unavailable`, `recent`, `ideas` and `marks` take it too, and it combines with `--collection`).
+`--platform tiktok` (or `instagram`, `youtube`) to the same `db.py` and `transcribe.py` calls instead
+(`status`, `unavailable`, `recent`, `ideas` and `marks` take it too, and it combines with `--collection`).
 
 Loop: `PY SCRIPTS/db.py next --limit 60` → decide each line → write decisions
 (`next --json` gives the same reels as JSON: `total`, then `code`, `author`, `collection`,
@@ -125,6 +125,8 @@ The model is picked from the computer's RAM (`--model auto`, shown by `doctor.py
 ~460 MB once), and `medium` on an NVIDIA GPU, which is used automatically. The user can
 force one with `--model small` etc. if accuracy is poor. Roughly 10–30 s
 per reel on CPU, so run in the background for big batches and report progress.
+With a big mixed batch, `transcribe.py --platform youtube` first and then the rest lets the
+user see the longest videos done early (`--platform` combines with `--collection`).
 If many fail with login errors, retry with `--browser chrome`.
 If it prints `STOPPED: no connection`, the internet dropped for several minutes (it already
 waited and retried). Nothing is lost: tell the user and re-run the same command once they are
@@ -194,7 +196,8 @@ _Updated YYYY-MM-DD · N saved · N on topic · N unique ideas after merging_
    to that idea instead of inventing a near-copy (`sub-agents` next to `subagents` splits one
    idea in two). If `set entry` warns that a new slug is nearly one already in use, it is
    almost always the same idea: run the `db.py rename` it prints. Unsure whether a reel fits an idea? `PY SCRIPTS/db.py ideas <slug>` lists the
-   reels already in it (date, code, author, link); `db.py show CODE` has their full text.
+   reels already in it (date, code, author, link); `db.py show CODE` has their full text (with several codes it prints one JSON list,
+   in the order given).
 5. Run `PY SCRIPTS/db.py recent --days 7` and rebuild "Saved this week" from it
    (it shows each recent reel and the entry it went into).
 6. On later runs, merge new reels into existing entries before creating new ones

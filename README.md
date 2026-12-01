@@ -141,6 +141,7 @@ $PY db.py similar                            # posibles duplicados, también ent
 $PY db.py dump                               # lo relevante, en páginas de ~60k caracteres (--offset N)
 $PY db.py collections                        # colecciones de Instagram y listas de YouTube (para --collection "IA")
 $PY transcribe.py                            # modelo según la RAM; omite vídeos de más de 30 min
+$PY transcribe.py --platform youtube         # solo los de YouTube (o instagram, tiktok); combina con --collection
 $PY slides.py pending                        # carruseles y fotos por leer (fetch / save)
 $PY db.py recent --days 7                    # lo guardado esta semana y en qué idea acabó
 $PY db.py mark tried subagentes --note "útil"  # o discarded; el digest lo recuerda
@@ -173,6 +174,7 @@ $PY db.py check [--strict] [--fix]           # digest.md y la base coinciden (id
 $PY db.py rename sub-agentes subagentes --digest  # renombrar o fusionar una idea: mueve sus reels y su marca y cambia {#slug} y (#slug) en digest.md
 $PY db.py rename sub-agentes subagentes --digest --dry-run  # lo mismo, pero solo dice qué cambiaría
 $PY db.py unavailable                        # guardados borrados o privados
+$PY db.py show CODE1 CODE2                   # el registro completo; con varios códigos, una lista JSON válida
 $PY db.py status
 $PY export_digest.py --vault ~/Obsidian/MiBoveda   # una nota por idea + INDEX.md
 $PY export_digest.py --vault ~/Obsidian/MiBoveda --prune  # y borra las notas de ideas que ya no están
