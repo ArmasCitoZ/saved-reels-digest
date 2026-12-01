@@ -119,7 +119,7 @@ Tick the box when done and link the commit. Ideas welcome via issues.
 - [x] `db.py ideas SLUG --json`: los reels de esas ideas en JSON (con su marca, nota y, con `--since-mark`, solo los nuevos), para revisar una idea antes de fusionarla sin leer columnas; hoy `--json` con slugs es un error
 - [x] Skill, README y CHANGELOG: documentar `dump --json` e `ideas SLUG --json`
 - [x] `transcribe.py --platform`: transcribir solo los reels de una plataforma (p. ej. primero los de YouTube, que suelen ser más largos), como ya aceptan los comandos de `db.py`
-- [ ] `db.py show` con varios códigos: imprimir una lista JSON válida (hoy son objetos seguidos que `json.loads` no puede leer de una vez); con un solo código, igual que ahora
+- [x] `db.py show` con varios códigos: imprimir una lista JSON válida (hoy son objetos seguidos que `json.loads` no puede leer de una vez); con un solo código, igual que ahora
 
 ## Robustez
 - [x] Reanudar transcripción tras cortes de red sin repetir trabajo

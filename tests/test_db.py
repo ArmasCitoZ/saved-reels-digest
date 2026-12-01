@@ -283,6 +283,24 @@ def test_show_prints_record_and_flags_unknown(tmp_path):
     assert "unknown ZZZZZ9" in out
 
 
+def test_show_one_code_prints_a_single_object(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", caption="hola"))
+    out = json.loads(run(tmp_path, "show", "AAAAA1"))
+    assert out["shortcode"] == "AAAAA1" and out["caption"] == "hola"
+
+
+def test_show_several_codes_print_one_json_list_in_order(tmp_path):
+    make_db(tmp_path, reel("AAAAA1"), reel("BBBBB2"))
+    out = json.loads(run(tmp_path, "show", "BBBBB2", "ZZZZZ9", "AAAAA1"))
+    assert [r.get("shortcode") or r.get("error") for r in out] == ["BBBBB2", "unknown ZZZZZ9", "AAAAA1"]
+
+
+def test_show_comma_separated_codes_count_as_several(tmp_path):
+    make_db(tmp_path, reel("AAAAA1"), reel("BBBBB2"))
+    out = json.loads(run(tmp_path, "show", "AAAAA1,https://www.instagram.com/reel/BBBBB2/"))
+    assert [r["shortcode"] for r in out] == ["AAAAA1", "BBBBB2"]
+
+
 # ------------------------------------------------------------- collections
 def _collection_db(home):
     make_db(home, reel("AAAAA1", caption="claude tip", collection="IA"),

@@ -76,7 +76,7 @@ case-insensitive); a name no reel is in is an error that suggests the closest on
 status, unavailable, next, dump, similar, recent, marks and ideas accept --platform
 instagram|tiktok|youtube to work only on the reels saved on one platform (it combines with
 --collection; in marks and ideas, +N new and --min-reels count only those reels).
-  db.py show CODE [CODE ...]                full record
+  db.py show CODE [CODE ...]                full record (a JSON list with several codes)
 
 In set and show, a CODE can also be a pasted Instagram, TikTok or YouTube link.
 """
@@ -1166,12 +1166,17 @@ def cmd_check(a):
 
 
 def cmd_show(a):
+    """One code prints its record; several print one JSON list, in the order given.
+
+    An unknown code becomes {"error": "unknown CODE"} in its place, so the list still lines up.
+    """
     reels = load_db()["reels"]
-    found = 0
-    for name in split_codes(a.codes):
-        key = resolve_code(reels, name)
-        found += key is not None
-        print(json.dumps(reels[key] if key else {"error": f"unknown {name}"}, ensure_ascii=False, indent=1))
+    names = split_codes(a.codes)
+    keys = [resolve_code(reels, name) for name in names]
+    records = [reels[key] if key else {"error": f"unknown {name}"} for name, key in zip(names, keys)]
+    found = sum(key is not None for key in keys)
+    if records:
+        print(json.dumps(records if len(records) > 1 else records[0], ensure_ascii=False, indent=1))
     if not found:
         sys.exit("None of these codes are in the database.")
 
