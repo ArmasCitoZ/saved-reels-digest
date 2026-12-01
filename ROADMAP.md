@@ -118,7 +118,7 @@ Tick the box when done and link the commit. Ideas welcome via issues.
 - [x] `db.py dump --json`: los reels para fusionar en JSON (`code`, `author`, `url`, `entry`, `saved`, `caption`, `lang`, `transcript`, `images`), con el mismo límite de tamaño, `total` y `next_offset` (`null` al terminar) en vez de la línea "Continue with"; hoy un caption que contenga `### ` o `TRANSCRIPT:` se confunde con el comienzo de otro bloque
 - [x] `db.py ideas SLUG --json`: los reels de esas ideas en JSON (con su marca, nota y, con `--since-mark`, solo los nuevos), para revisar una idea antes de fusionarla sin leer columnas; hoy `--json` con slugs es un error
 - [x] Skill, README y CHANGELOG: documentar `dump --json` e `ideas SLUG --json`
-- [ ] `transcribe.py --platform`: transcribir solo los reels de una plataforma (p. ej. primero los de YouTube, que suelen ser más largos), como ya aceptan los comandos de `db.py`
+- [x] `transcribe.py --platform`: transcribir solo los reels de una plataforma (p. ej. primero los de YouTube, que suelen ser más largos), como ya aceptan los comandos de `db.py`
 - [ ] `db.py show` con varios códigos: imprimir una lista JSON válida (hoy son objetos seguidos que `json.loads` no puede leer de una vez); con un solo código, igual que ahora
 
 ## Robustez

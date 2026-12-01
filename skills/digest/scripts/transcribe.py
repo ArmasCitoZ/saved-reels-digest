@@ -1,10 +1,12 @@
 """Transcribe saved reels locally with Whisper (faster-whisper). Free, offline, private.
 
   transcribe.py [--model auto] [--language es] [--all] [--limit N] [--collection NAME]
-                [--max-minutes 30]
+                [--platform instagram|tiktok|youtube] [--max-minutes 30]
                 [--browser chrome | --username YOU] [--shortcodes A,B,C or links]
 
 By default only reels Claude marked relevant or "maybe" are transcribed.
+--collection and --platform narrow that to one collection or playlist and/or one platform
+(e.g. --platform youtube first, since those videos are usually the longest), like db.py.
 The audio is deleted right after transcription; only the text is kept.
 If the connection drops, the run waits and retries the same reel a few times,
 then stops; reels already transcribed are saved, and running it again picks up
@@ -29,6 +31,7 @@ from common import (HOME, in_collection, load_db, log, pick_whisper_model, save_
 from ig import Blocked, Fetcher, NetworkError, classify_error, outdated_ytdlp_hint  # noqa: E402
 
 MAX_CONSECUTIVE_FAILS = 5
+PLATFORMS = ("instagram", "tiktok", "youtube")
 # seconds to wait before each retry when our connection drops (then give up for this run)
 NETWORK_WAITS = (15, 60, 180)
 
@@ -60,15 +63,20 @@ def transcribe_file(model, path: Path, language: str | None) -> tuple[str, str]:
     return text, info.language
 
 
-def needs_transcript(r: dict, everything: bool = False, collection: str | None = None) -> bool:
-    """Still to do. Old runs marked network drops as "failed": those are retried too."""
+def needs_transcript(r: dict, everything: bool = False, collection: str | None = None,
+                     platform: str | None = None) -> bool:
+    """Still to do. Old runs marked network drops as "failed": those are retried too.
+
+    Reels without a platform field come from Instagram (they predate TikTok and YouTube).
+    """
     failed = r.get("transcribe") == "failed"
     if failed and classify_error(r.get("transcribe_error") or "") != "network":
         return False
     return ("transcript" not in r and r.get("is_video") is not False
             and r.get("meta") != "unavailable"
             and (everything or r.get("relevant") in (True, "maybe"))
-            and in_collection(r, collection))
+            and in_collection(r, collection)
+            and platform in (None, r.get("platform") or "instagram"))
 
 
 def too_long(r: dict, max_minutes: float) -> bool:
@@ -113,6 +121,8 @@ def main() -> None:
     ap.add_argument("--all", action="store_true", help="ignore triage, transcribe every video")
     ap.add_argument("--shortcodes", help="comma-separated list to (re)transcribe")
     ap.add_argument("--collection", help="only reels from this Instagram collection or YouTube playlist")
+    ap.add_argument("--platform", choices=PLATFORMS,
+                    help="only reels saved on this platform (--shortcodes ignores it)")
     ap.add_argument("--file", help="transcribe a local media file and print it (testing)")
     ap.add_argument("--browser"); ap.add_argument("--username")
     ap.add_argument("--limit", type=int, default=0)
@@ -136,7 +146,7 @@ def main() -> None:
         if not todo:
             sys.exit("None of the --shortcodes are in the database, so there is nothing to transcribe.")
     else:
-        todo = [r for r in reels.values() if needs_transcript(r, args.all, args.collection)]
+        todo = [r for r in reels.values() if needs_transcript(r, args.all, args.collection, args.platform)]
         long_ones = [r for r in todo if too_long(r, args.max_minutes)]
         if long_ones:
             todo = [r for r in todo if not too_long(r, args.max_minutes)]
@@ -145,7 +155,8 @@ def main() -> None:
     if args.limit:
         todo = todo[: args.limit]
     if not todo:
-        print("Nothing to transcribe. (Triage first, or pass --all.)")
+        where = f" from {args.platform}" if args.platform and not args.shortcodes else ""
+        print(f"Nothing to transcribe{where}. (Triage first, or pass --all.)")
         return
 
     model = load_model(args.model)
