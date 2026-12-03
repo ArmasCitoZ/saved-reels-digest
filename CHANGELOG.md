@@ -6,6 +6,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `fetch_meta.py --collection NAME` and `--platform instagram|tiktok|youtube` read the captions of one Instagram collection, YouTube playlist and/or platform first, so with thousands of saves the triage of one collection can start in minutes. A collection that does not exist stops with the closest name, like `db.py`. The skill uses it when the user only cares about one part.
+- `slides.py pending --json` lists the image posts still to read as JSON (`total`, and `posts` with `code`, `author`, `collection`), and `slides.py fetch --json` prints `ready`, `remaining` and `posts` with `code`, `author` and `images` (the full paths), so a Windows path with spaces or accents is read whole instead of split from an `IMAGE:` line. An empty result is still valid JSON; the skill reads the images from it.
 - `transcribe.py --platform instagram|tiktok|youtube` transcribes only the reels saved on one platform, like the `db.py` commands (and together with `--collection`), e.g. the YouTube videos first since they are usually the longest. Reels without a platform field count as Instagram, `--shortcodes` ignores the flag, and "Nothing to transcribe" names the platform. The skill uses it for users who want one platform only.
 - `db.py dump --json` prints the same page of reels as JSON: `total`, `offset`, `next_offset` (the `--offset` for the next page, or `null` at the end, instead of the "Continue with" line) and `reels`, each with `code`, `author`, `url`, `entry`, `saved`, `caption`, `lang`, `transcript` and `images`, cut like the text. Pages use the same budget as the text output, so the offsets line up; a caption holding `### ` or `TRANSCRIPT:` can no longer pass for the start of another reel.
 - `db.py ideas SLUG ... --json` prints the reels behind those ideas as JSON: `ideas`, each with `slug`, `status`, `note`, `marked` (the date of the mark, or `null`), `total` and `reels` (`code`, `author`, `url`, `saved`, newest first), plus `unknown` for the slugs no reel points to. With `--since-mark` only the reels saved after the mark are listed (none for an idea that is not marked). Before, `--json` with slugs was an error.
@@ -26,6 +28,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - `db.py marks --collection NAME` lists only the marked ideas with reels from that Instagram collection or YouTube playlist, and `+N new` counts only the reels from it, so the weekly review of one collection does not mix in the others (the skill adds it there when the user works with one collection). The "Discarded but still saving" hint keeps the flag in its `db.py ideas` command.
 
 ### Changed
+- `slides.py pending` and `fetch --collection` with a collection no reel is in stop with the closest name ("Did you mean --collection ...?"), like `db.py` and `fetch_meta.py`, instead of saying there is nothing to read.
 - `db.py show` with several codes (as arguments or comma-separated) prints one JSON list in the order given, with `{"error": "unknown CODE"}` in place of a missing code; before, it printed objects one after another that `json.loads` cannot read in one go. One code still prints its record alone.
 
 ### Fixed

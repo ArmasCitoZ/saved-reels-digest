@@ -88,6 +88,10 @@ slowly and stop on the first sign of rate limiting. Option 1 has no such risk.
 Skips posts that already have captions (live collection already includes them).
 ~3 s per post, so for 300 posts run it in the background and keep the user informed.
 If it prints `STOPPED`, relay the reason; do not loop retries. Wait, or switch to `--browser`.
+With thousands of saves and a user who only cares about one collection, playlist or
+platform, `fetch_meta.py --collection "IA"` (and/or `--platform tiktok`) reads that part
+first, so triage can start in minutes; run it again without the flags later for the rest.
+A collection name that does not exist stops with the closest one; use that.
 
 ## Step 3: triage by topic (you do this)
 
@@ -135,8 +139,11 @@ online; it continues with the reels still missing a transcript.
 Photo and carousel posts have no audio, and their caption often says little. If
 `PY SCRIPTS/slides.py pending` lists any, read them yourself:
 
-1. `PY SCRIPTS/slides.py fetch --limit 10` downloads the images and prints one `IMAGE:`
-   path per image, grouped by post (`--browser chrome` if posts fail with login errors).
+1. `PY SCRIPTS/slides.py fetch --limit 10 --json` downloads the images and prints
+   `ready`, `remaining` and `posts`, each with `code`, `author` and `images` (full paths;
+   read them from the JSON, since a Windows path can hold spaces or accents).
+   Add `--browser chrome` if posts fail with login errors, and `--collection` to match
+   the run (`pending --json` lists what is left the same way).
 2. Open each image with your file reading tool and write down what it says: the text,
    plus anything in a screenshot or diagram that matters. Leave out decoration.
 3. Save it, which also deletes that post's images: `PY SCRIPTS/slides.py save CODE`,

@@ -134,6 +134,7 @@ $PY collect.py tiktok ~/Downloads/TikTok_Data.zip   # favoritos de TikTok
 $PY collect.py youtube ~/Downloads/takeout.zip       # listas de YouTube (Google Takeout)
 $PY collect.py youtube --url WL --browser chrome   # o tu Ver más tarde, al momento
 $PY fetch_meta.py
+$PY fetch_meta.py --collection "IA"          # primero los captions de una colección o lista (o --platform tiktok)
 $PY db.py next                               # pendientes de clasificar
 $PY db.py next --platform tiktok             # solo los de TikTok (o instagram, youtube); vale en status, dump, similar, recent, ideas, marks...
 $PY db.py set relevant true CODE1 CODE2      # marcar relevantes
@@ -143,6 +144,7 @@ $PY db.py collections                        # colecciones de Instagram y listas
 $PY transcribe.py                            # modelo según la RAM; omite vídeos de más de 30 min
 $PY transcribe.py --platform youtube         # solo los de YouTube (o instagram, tiktok); combina con --collection
 $PY slides.py pending                        # carruseles y fotos por leer (fetch / save)
+$PY slides.py fetch --json                   # descarga las imágenes y da sus rutas en JSON (code, author, images)
 $PY db.py recent --days 7                    # lo guardado esta semana y en qué idea acabó
 $PY db.py mark tried subagentes --note "útil"  # o discarded; el digest lo recuerda
 $PY db.py marks --status tried                # solo las ideas probadas (o discarded)
