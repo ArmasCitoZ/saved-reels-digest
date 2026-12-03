@@ -1,8 +1,9 @@
 """Read the text inside photo and carousel posts: scripts fetch the images, Claude looks at them.
 
-  slides.py pending [--collection NAME]        relevant image posts still to read
+  slides.py pending [--collection NAME] [--json]
+                                               relevant image posts still to read
   slides.py fetch [--limit 10] [--max-images 10] [--delay 3]
-                  [--browser chrome | --username YOU] [--collection NAME]
+                  [--browser chrome | --username YOU] [--collection NAME] [--json]
                                                download images and print their paths
   slides.py save CODE [TEXT]                   store what the images say (no TEXT: read stdin)
                                                and delete that post's images
@@ -11,6 +12,11 @@
 
 In save, CODE can also be the post's pasted Instagram link.
 
+--json prints JSON instead of lines: pending gives `total` and `posts` (`code`,
+`author`, `collection`); fetch gives `ready`, `remaining` (posts left after these)
+and `posts` (`code`, `author`, `images`: the full paths), so a path with spaces or
+accents is read whole.
+
 Works on posts marked relevant or "maybe" that fetch_meta.py found have no video.
 Images stay in WORK/.slides only until their text is saved. Instagram only, and
 paced like everything else: it stops at the first sign of rate limiting.
@@ -18,6 +24,7 @@ paced like everything else: it stops at the first sign of rate limiting.
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import sys
 from pathlib import Path
@@ -80,8 +87,20 @@ def fetch_all(db: dict, todo: list, fetcher, root: Path, max_images: int) -> lis
     return out
 
 
+def _post(r: dict, **extra) -> dict:
+    return {"code": r["shortcode"], "author": r.get("author") or None, **extra}
+
+
+def _print_json(data: dict) -> None:
+    print(json.dumps(data, ensure_ascii=False, indent=1))
+
+
 def cmd_pending(a) -> None:
     todo = [r for r in load_db()["reels"].values() if needs_reading(r, a.collection)]
+    if a.json:
+        _print_json({"total": len(todo),
+                     "posts": [_post(r, collection=r.get("collection") or None) for r in todo]})
+        return
     print(f"{len(todo)} image posts waiting to be read.")
     for r in todo:
         print(f"  {r['shortcode']} @{r.get('author') or '?'}")
@@ -93,9 +112,16 @@ def cmd_fetch(a) -> None:
     remaining = len(todo)
     todo = todo[: a.limit]
     if not todo:
-        print("No image posts to read. (Triage and run fetch_meta.py first.)")
+        if a.json:
+            _print_json({"ready": 0, "remaining": 0, "posts": []})
+        else:
+            print("No image posts to read. (Triage and run fetch_meta.py first.)")
         return
     fetched = fetch_all(db, todo, Fetcher(a.browser, a.username, a.delay), SLIDES_DIR, a.max_images)
+    if a.json:
+        _print_json({"ready": len(fetched), "remaining": remaining - len(todo),
+                     "posts": [_post(r, images=[str(p) for p in paths]) for r, paths in fetched]})
+        return
     for r, paths in fetched:
         print(f"### {r['shortcode']}  @{r.get('author') or '?'}  {len(paths)} images")
         for p in paths:
@@ -137,12 +163,16 @@ def cmd_clean(_) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("pending"); p.add_argument("--collection"); p.set_defaults(fn=cmd_pending)
+    p = sub.add_parser("pending"); p.add_argument("--collection")
+    p.add_argument("--json", action="store_true", help="print JSON instead of lines")
+    p.set_defaults(fn=cmd_pending)
     p = sub.add_parser("fetch"); p.add_argument("--limit", type=int, default=10)
     p.add_argument("--max-images", type=int, default=10, help="per post (carousels can have 20)")
     p.add_argument("--delay", type=float, default=3.0, help="average seconds between posts")
     p.add_argument("--browser"); p.add_argument("--username")
-    p.add_argument("--collection"); p.set_defaults(fn=cmd_fetch)
+    p.add_argument("--collection")
+    p.add_argument("--json", action="store_true", help="print JSON (with full image paths)")
+    p.set_defaults(fn=cmd_fetch)
     p = sub.add_parser("save"); p.add_argument("code"); p.add_argument("text", nargs="?")
     p.add_argument("--empty", action="store_true", help="the images say nothing useful")
     p.set_defaults(fn=cmd_save)
