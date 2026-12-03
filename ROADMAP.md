@@ -123,7 +123,7 @@ Tick the box when done and link the commit. Ideas welcome via issues.
 - [x] Skill, README y CHANGELOG: documentar `transcribe.py --platform` y `db.py show` con varios códigos
 - [x] `fetch_meta.py --collection` y `--platform`: leer primero los captions de una colección, lista o plataforma (con 2.000 guardados, el triaje de "IA" puede empezar en minutos en vez de esperar a todo), como ya aceptan `transcribe.py` y `db.py`; una colección que no existe sugiere la más parecida
 - [x] `slides.py pending --json` y `fetch --json`: los posts de imágenes por leer y las rutas de sus imágenes en JSON (`code`, `author`, `images`), para que Claude no tenga que partir líneas `IMAGE:` (una ruta con espacios o acentos en Windows hoy se lee mal fácilmente)
-- [ ] `slides.py pending` y `fetch --collection`: si la colección no existe, sugerir la más parecida, como `db.py`, en vez de decir que no hay nada que leer
+- [x] `slides.py pending` y `fetch --collection`: si la colección no existe, sugerir la más parecida, como `db.py`, en vez de decir que no hay nada que leer
 - [ ] Skill, README y CHANGELOG: documentar `fetch_meta.py --collection/--platform` y `slides.py --json`
 
 ## Robustez

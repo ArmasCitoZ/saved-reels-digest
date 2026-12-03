@@ -31,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import HOME, in_collection, load_db, log, resolve_code, save_db  # noqa: E402
+from db import _no_such_collection  # noqa: E402
 from ig import Blocked, Fetcher, NetworkError, Unavailable  # noqa: E402
 
 SLIDES_DIR = HOME / ".slides"
@@ -95,8 +96,16 @@ def _print_json(data: dict) -> None:
     print(json.dumps(data, ensure_ascii=False, indent=1))
 
 
+def _check_collection(reels, name: str | None) -> None:
+    """A collection no reel is in is a typo: say so (with the closest name) instead of 'nothing to read'."""
+    if name and not any(in_collection(r, name) for r in reels):
+        _no_such_collection(name, {r["collection"] for r in reels if r.get("collection")})
+
+
 def cmd_pending(a) -> None:
-    todo = [r for r in load_db()["reels"].values() if needs_reading(r, a.collection)]
+    reels = load_db()["reels"].values()
+    _check_collection(reels, a.collection)
+    todo = [r for r in reels if needs_reading(r, a.collection)]
     if a.json:
         _print_json({"total": len(todo),
                      "posts": [_post(r, collection=r.get("collection") or None) for r in todo]})
@@ -108,6 +117,7 @@ def cmd_pending(a) -> None:
 
 def cmd_fetch(a) -> None:
     db = load_db()
+    _check_collection(db["reels"].values(), a.collection)
     todo = [r for r in db["reels"].values() if needs_reading(r, a.collection)]
     remaining = len(todo)
     todo = todo[: a.limit]

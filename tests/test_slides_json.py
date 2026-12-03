@@ -1,4 +1,4 @@
-"""slides.py pending --json and fetch --json: image posts and their paths as JSON."""
+"""slides.py --json (image posts and their paths as JSON) and --collection typos."""
 import json
 import os
 import subprocess
@@ -74,3 +74,23 @@ def test_fetch_json_keeps_paths_with_spaces_and_accents_whole(tmp_path, monkeypa
     assert post["code"] == "AAAAA1" and post["author"] == "josé"
     assert post["images"] == [str(root / "AAAAA1" / "01.jpg"), str(root / "AAAAA1" / "02.jpg")]
     assert all(Path(p).exists() for p in post["images"])
+
+
+def run_failing(home, *args):
+    r = subprocess.run([sys.executable, str(SCRIPTS / "slides.py"), *args],
+                       env={**os.environ, "SRD_HOME": str(home), "PYTHONIOENCODING": "utf-8"},
+                       capture_output=True, text=True, encoding="utf-8")
+    assert r.returncode == 1
+    return r.stderr
+
+
+def test_unknown_collection_suggests_the_closest_one(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", collection="Ideas de IA"), reel("BBBBB2", collection="Recetas"))
+    for cmd in ("pending", "fetch"):
+        err = run_failing(tmp_path, cmd, "--collection", "Ideas IA")
+        assert "No reels in collection 'Ideas IA'" in err and '--collection "Ideas de IA"' in err
+
+
+def test_known_collection_with_nothing_left_to_read_is_not_an_error(tmp_path):
+    make_db(tmp_path, reel("AAAAA1", collection="IA", slides_text="ya leído"))
+    assert run(tmp_path, "pending", "--json", "--collection", "IA") == {"total": 0, "posts": []}
